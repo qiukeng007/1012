@@ -3044,7 +3044,7 @@ class _SettingsPageState extends State<SettingsPage>
               ],
             ),
             const SizedBox(height: 10),
-            TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+            TextField(
               controller: ctrl,
               autofocus: true,
               obscureText: true,
@@ -3122,7 +3122,7 @@ class _SettingsPageState extends State<SettingsPage>
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('管理员验证'),
-        content: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+        content: TextField(
           controller: ctrl,
           autofocus: true,
           obscureText: true,

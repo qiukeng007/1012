@@ -103,11 +103,15 @@ class _RestockPageState extends State<RestockPage>
     }
   }
 
-  /// 从查询页点「顾客预订」过来时，自动切到第 2 个页签
+  /// 从查询页过来：补货 → 第 1 个页签，预订 → 第 2 个页签
   void _openBookingIfNeeded() {
-    if (widget.prefillData?.booking != true) return;
+    final data = widget.prefillData;
+    if (data == null) return;
+    final target = data.booking ? 1 : 0;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _tabController.index != 1) _tabController.animateTo(1);
+      if (mounted && _tabController.index != target) {
+        _tabController.animateTo(target);
+      }
     });
   }
 
