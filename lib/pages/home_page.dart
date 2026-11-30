@@ -842,6 +842,19 @@ class _HomePageState extends State<HomePage>
       } catch (_) {
         updated = false;
       }
+      // 取本次补丁的版本号，弹窗里显示（安卓/苹果各自编号）
+      String? newVersion;
+      if (updated) {
+        try {
+          final next = await updater.readNextPatch();
+          if (next != null) {
+            final info = await PackageInfo.fromPlatform();
+            newVersion =
+                '${info.version}.${next.number.toString().padLeft(2, '0')}';
+          }
+        } catch (_) {}
+      }
+
       if (!mounted) return;
 
       // 关掉“正在下载”
@@ -854,7 +867,8 @@ class _HomePageState extends State<HomePage>
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _PatchUpdateDialog(notes: notes, updated: updated),
+        builder: (_) => _PatchUpdateDialog(
+          notes: notes, updated: updated, newVersion: newVersion),
       );
     } catch (_) {
     } finally {
@@ -1729,15 +1743,19 @@ class _PatchDownloadingDialog extends StatelessWidget {
 
 /// 补丁更新内容：下载完成后弹出，点「重启」结束进程，下次打开即生效
 class _PatchUpdateDialog extends StatelessWidget {
-  const _PatchUpdateDialog({required this.notes, this.updated = true});
+  const _PatchUpdateDialog(
+      {required this.notes, this.updated = true, this.newVersion});
 
   final Future<String> notes;
   final bool updated;
+  final String? newVersion;
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('发现新内容'),
+      title: Text(newVersion == null
+          ? '发现新内容'
+          : '发现新内容（v$newVersion）'),
       content: SizedBox(
         width: 380,
         child: FutureBuilder<String>(

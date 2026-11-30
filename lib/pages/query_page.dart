@@ -4370,22 +4370,50 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                             const VisualDensity(horizontal: 0, vertical: -4),
                         contentPadding:
                             EdgeInsets.only(left: 8 + depth * 18, right: 8),
-                        leading: Icon(
-                          sel
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          size: 18,
-                          color: sel
-                              ? AppConstants.primaryColor
-                              : AppConstants.textSecondary,
+                        // 用画的圆点代替图标字体，安卓/iOS 都一定显示
+                        leading: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Center(
+                            child: Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  width: 2,
+                                  color: sel
+                                      ? AppConstants.primaryColor
+                                      : AppConstants.textSecondary,
+                                ),
+                              ),
+                              child: sel
+                                  ? Center(
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: AppConstants.primaryColor,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ),
                         title: Row(
                           children: [
                             if (depth > 0) ...[
-                              const Icon(Icons.subdirectory_arrow_right,
-                                  size: 14,
-                                  color: AppConstants.textSecondary),
-                              const SizedBox(width: 2),
+                              const SizedBox(
+                                width: 10,
+                                height: 10,
+                                child: CustomPaint(
+                                  painter:
+                                      _TriPainter(color: AppConstants.textSecondary),
+                                ),
+                              ),
+                              const SizedBox(width: 3),
                             ],
                             Expanded(
                               child: Text(
@@ -6527,4 +6555,23 @@ class _StoreDescriptionsDialogState extends State<_StoreDescriptionsDialog> {
       ],
     );
   }
+}
+/// 子分类前面的小三角（自绘，避免安卓缺字形）
+class _TriPainter extends CustomPainter {
+  final Color color;
+  const _TriPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final path = Path()
+      ..moveTo(size.width * 0.2, size.height * 0.1)
+      ..lineTo(size.width * 0.85, size.height * 0.5)
+      ..lineTo(size.width * 0.2, size.height * 0.9)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TriPainter old) => old.color != color;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
 import '../models/printer_config.dart';
@@ -323,6 +324,7 @@ class _PrintDialogState extends State<PrintDialog> {
   }
 
   Future<void> _doPrint() async {
+    HapticFeedback.mediumImpact();
     final isLarge = _selectedId == 'p1';
     final qty = isLarge ? 1 : (int.tryParse(_qtyCtrl.text) ?? 1);
     if (qty < 1) return;
