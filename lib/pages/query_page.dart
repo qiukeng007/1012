@@ -191,7 +191,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   /// 条码输入框：数字键盘 / 字母键盘互换（默认数字）
   void _toggleBarcodeKeyboard() {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     setState(() => _barcodeLetters = !_barcodeLetters);
     // 已经聚焦时系统不会换键盘：先收起来，下一帧再聚焦
     _barcodeFocus.unfocus();
@@ -552,7 +552,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   }
 
   Future<void> _query(String barcode) async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (barcode.trim().isEmpty) return;
     _barcodeFocus.unfocus(); // 收起键盘
     _cancelTransfer(); // 新搜索清空调货状态
@@ -856,13 +856,22 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
       final cfg = enabledByName[s.storeName];
       if (cfg == null || cfg.name == srcStoreName) continue;
       final d = s.data;
-      if (d == null || d.name != src.name) continue;
+      if (d == null) continue;
+      // 同一商品按条码判断，名称不一致也照样补图
+      final sameAsSrc = d.barcode == src.barcode ||
+          d.barcode == barcode ||
+          d.name == src.name;
+      if (!sameAsSrc) continue;
       if (!_hasStorePhoto(d)) missing.add(cfg);
     }
     for (final c in widget.configs) {
       if (c.enabled || c.name == srcStoreName) continue;
       final p = _uncheckedStoreProducts[c.name];
-      if (p == null || p.name != src.name) continue;
+      if (p == null) continue;
+      final sameAsSrc2 = p.barcode == src.barcode ||
+          p.barcode == barcode ||
+          p.name == src.name;
+      if (!sameAsSrc2) continue;
       if (!_hasStorePhoto(p)) missing.add(c);
     }
     if (missing.isEmpty) return;
@@ -1779,7 +1788,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
             !imageUrl.contains('default_200x200'));
     return GestureDetector(
       onTap: () {
-        HapticFeedback.lightImpact();
+        HapticFeedback.mediumImpact();
         if (hasImage) {
           _showProductImagePreview(data, barcode, sourceStoreName);
         } else {
@@ -1995,7 +2004,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   /// 打开库存变动明细页（按勾选门店查询银豹变动记录）
   void _openStockHistory(ProductData data, String barcode) {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     final enabledConfigs = widget.configs.where((c) => c.enabled).toList();
     if (enabledConfigs.isEmpty) {
       _showBanner('未勾选任何搜索门店', isError: true);
@@ -2873,7 +2882,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   }
 
   void _handleRestock(MultiStoreResult r, {bool booking = false}) {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     final firstData = _currentProductData(r);
     final barcode = (firstData?.barcode.isNotEmpty == true)
         ? firstData!.barcode
@@ -3157,7 +3166,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   }
 
   void _onTransferTap(String storeKey) {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (!AdvancedSettingsService.instance.allowStock) {
       _showBanner('库存修改已在高级设置里关闭', isError: true);
       return;
@@ -3313,7 +3322,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   void _startEditStock(String storeKey) {
     if (!AdvancedSettingsService.instance.allowStock) return;
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (_transferQty != 0) return;
     final storeData = _lastResult?.stores[storeKey]?.data;
     setState(() {
@@ -5479,7 +5488,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   }
 
   Future<void> _confirmTransfer() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (!AdvancedSettingsService.instance.allowStock) return;
     if (_transferQty == 0 || _lastResult == null) return;
     final qty = _transferQty.abs();
@@ -5877,7 +5886,7 @@ class _PcPrintDialogState extends State<_PcPrintDialog> {
   }
 
   Future<void> _doPrint() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     final qty = int.tryParse(_qtyCtrl.text) ?? 1;
     if (qty < 1) return;
     // 更新数量+价格

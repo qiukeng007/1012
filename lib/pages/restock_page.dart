@@ -374,7 +374,7 @@ class _ReplenishFormState extends State<_ReplenishForm>
   }
 
   void _toggleBarcodeKeyboard() {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     setState(() => _barcodeLetters = !_barcodeLetters);
     // 已经聚焦时系统不会换键盘：先收起来，下一帧再聚焦
     _barcodeFocus.unfocus();
@@ -675,7 +675,7 @@ class _ReplenishFormState extends State<_ReplenishForm>
   }
 
   Future<void> _submit() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (!_formKey.currentState!.validate()) return;
     if (_selectedShop == null || _selectedShop!.isEmpty) {
       _showMsg('请填写供货商');
@@ -1286,7 +1286,7 @@ class _ReplenishFormState extends State<_ReplenishForm>
   }
 
   void _scanBarcode() {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     // 使用 Navigator 打开扫码页面，返回条码结果
     Navigator.of(context)
         .push(MaterialPageRoute(
@@ -1751,7 +1751,7 @@ class _BookingFormState extends State<_BookingForm>
   }
 
   Future<void> _submit() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     if (!_formKey.currentState!.validate()) return;
     if (_phoneCtrl.text.trim().isEmpty) {
       _showMsg('请输入顾客电话');
@@ -2118,7 +2118,7 @@ class _BookingFormState extends State<_BookingForm>
   }
 
   void _scanBarcode() {
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     Navigator.of(context)
         .push(MaterialPageRoute(
       builder: (_) => const _ScanPage(),

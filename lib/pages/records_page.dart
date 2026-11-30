@@ -171,7 +171,7 @@ class _RecordsPageState extends State<RecordsPage> {
                       color: fav ? const Color(0xFFFFF8E1) : null,
                       child: InkWell(
                         onTap: () {
-                          HapticFeedback.lightImpact();
+                          HapticFeedback.mediumImpact();
       Clipboard.setData(ClipboardData(text: log.barcode));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('已复制: ${log.barcode}', style: const TextStyle(fontSize: 13)),
@@ -317,7 +317,7 @@ class _RecordsPageState extends State<RecordsPage> {
         actions: [
           TextButton(
             onPressed: () {
-              HapticFeedback.lightImpact();
+              HapticFeedback.mediumImpact();
       Clipboard.setData(ClipboardData(text: text));
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                 content: Text('已复制完整报错', style: TextStyle(fontSize: 13)),
