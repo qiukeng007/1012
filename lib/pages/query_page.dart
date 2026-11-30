@@ -191,6 +191,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   /// 条码输入框：数字键盘 / 字母键盘互换（默认数字）
   void _toggleBarcodeKeyboard() {
+    HapticFeedback.lightImpact();
     setState(() => _barcodeLetters = !_barcodeLetters);
     // 已经聚焦时系统不会换键盘：先收起来，下一帧再聚焦
     _barcodeFocus.unfocus();
@@ -1777,9 +1778,14 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
             imageUrl.isNotEmpty &&
             !imageUrl.contains('default_200x200'));
     return GestureDetector(
-      onTap: hasImage
-          ? () => _showProductImagePreview(data, barcode, sourceStoreName)
-          : () => _addProductImage(data, barcode, sourceStoreName),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        if (hasImage) {
+          _showProductImagePreview(data, barcode, sourceStoreName);
+        } else {
+          _addProductImage(data, barcode, sourceStoreName);
+        }
+      },
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1989,6 +1995,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   /// 打开库存变动明细页（按勾选门店查询银豹变动记录）
   void _openStockHistory(ProductData data, String barcode) {
+    HapticFeedback.lightImpact();
     final enabledConfigs = widget.configs.where((c) => c.enabled).toList();
     if (enabledConfigs.isEmpty) {
       _showBanner('未勾选任何搜索门店', isError: true);
@@ -3150,6 +3157,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   }
 
   void _onTransferTap(String storeKey) {
+    HapticFeedback.lightImpact();
     if (!AdvancedSettingsService.instance.allowStock) {
       _showBanner('库存修改已在高级设置里关闭', isError: true);
       return;
@@ -3305,6 +3313,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   void _startEditStock(String storeKey) {
     if (!AdvancedSettingsService.instance.allowStock) return;
+    HapticFeedback.lightImpact();
     if (_transferQty != 0) return;
     final storeData = _lastResult?.stores[storeKey]?.data;
     setState(() {
@@ -4361,15 +4370,28 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                               ? AppConstants.primaryColor
                               : AppConstants.textSecondary,
                         ),
-                        title: Text(
-                          depth > 0 ? '└ ${c.name}' : c.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: depth > 0 ? 13 : 14,
-                            fontWeight:
-                                depth > 0 ? FontWeight.normal : FontWeight.w600,
-                          ),
+                        title: Row(
+                          children: [
+                            if (depth > 0) ...[
+                              const Icon(Icons.subdirectory_arrow_right,
+                                  size: 14,
+                                  color: AppConstants.textSecondary),
+                              const SizedBox(width: 2),
+                            ],
+                            Expanded(
+                              child: Text(
+                                c.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: depth > 0 ? 13 : 14,
+                                  fontWeight: depth > 0
+                                      ? FontWeight.normal
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         selected: sel,
                         onTap: () => setDialogState(() => selectedId = c.id),
@@ -5855,6 +5877,7 @@ class _PcPrintDialogState extends State<_PcPrintDialog> {
   }
 
   Future<void> _doPrint() async {
+    HapticFeedback.lightImpact();
     final qty = int.tryParse(_qtyCtrl.text) ?? 1;
     if (qty < 1) return;
     // 更新数量+价格

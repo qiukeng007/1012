@@ -1567,6 +1567,7 @@ class _HomePageState extends State<HomePage>
           currentIndex: tab,
         type: BottomNavigationBarType.fixed,
         onTap: (index) {
+          HapticFeedback.lightImpact();
           // 点底部导航也算切页：先放掉焦点把键盘收起来
           FocusManager.instance.primaryFocus?.unfocus();
           _pageController.animateToPage(index,

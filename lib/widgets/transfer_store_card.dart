@@ -44,6 +44,7 @@ class _TransferStoreCardState extends State<TransferStoreCard> {
 
   /// 手动双击检测：避免父级双击手势延迟子级按钮点击
   void _handleCardTap() {
+    HapticFeedback.lightImpact();
     final now = DateTime.now();
     if (_lastTapTime != null &&
         now.difference(_lastTapTime!) < const Duration(milliseconds: 350)) {

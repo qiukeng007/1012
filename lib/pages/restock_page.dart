@@ -374,6 +374,7 @@ class _ReplenishFormState extends State<_ReplenishForm>
   }
 
   void _toggleBarcodeKeyboard() {
+    HapticFeedback.lightImpact();
     setState(() => _barcodeLetters = !_barcodeLetters);
     // 已经聚焦时系统不会换键盘：先收起来，下一帧再聚焦
     _barcodeFocus.unfocus();
@@ -1285,6 +1286,7 @@ class _ReplenishFormState extends State<_ReplenishForm>
   }
 
   void _scanBarcode() {
+    HapticFeedback.lightImpact();
     // 使用 Navigator 打开扫码页面，返回条码结果
     Navigator.of(context)
         .push(MaterialPageRoute(
@@ -2116,6 +2118,7 @@ class _BookingFormState extends State<_BookingForm>
   }
 
   void _scanBarcode() {
+    HapticFeedback.lightImpact();
     Navigator.of(context)
         .push(MaterialPageRoute(
       builder: (_) => const _ScanPage(),
