@@ -25,7 +25,7 @@ import '../widgets/login_button.dart';
 import 'mode_select_page.dart';
 import 'advanced_settings_page.dart';
 import '../services/advanced_settings_service.dart';
-import 'server_txt_manager_page.dart';
+import 'admin_backend_page.dart';
 import 'wechat_login_page.dart';
 import 'notify_card.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
@@ -203,7 +203,8 @@ class _SettingsPageState extends State<SettingsPage>
     });
     _serverCheckTimer?.cancel();
     setState(() => _serverStatus = '');
-    _serverCheckTimer = Timer(const Duration(milliseconds: 900), _checkServerStatus);
+    _serverCheckTimer =
+        Timer(const Duration(milliseconds: 900), _checkServerStatus);
   }
 
   /// 门店模式：已有登录但供货商列表为空时，静默自动获取一次（失败不提示）
@@ -289,7 +290,8 @@ class _SettingsPageState extends State<SettingsPage>
         if (updater.isAvailable) {
           final patch = await updater.readCurrentPatch();
           if (patch != null) {
-            appVerText = '${info.version}.${patch.number.toString().padLeft(2, '0')}';
+            appVerText =
+                '${info.version}.${patch.number.toString().padLeft(2, '0')}';
           }
         }
       } catch (_) {}
@@ -523,8 +525,7 @@ class _SettingsPageState extends State<SettingsPage>
     if (mounted) {
       setState(() {
         _loginStatuses[storeKey] = LoginStatus.loggingIn;
-        _loginProgresses[storeKey] =
-            const LoginProgress(message: '正在打开登录页…');
+        _loginProgresses[storeKey] = const LoginProgress(message: '正在打开登录页…');
       });
     }
     final ok = await Navigator.of(context).push<bool>(
@@ -543,7 +544,10 @@ class _SettingsPageState extends State<SettingsPage>
     );
     if (!mounted) return;
     final cfg = _configs[index];
-    final valid = ok == true &&
+    // 网页登录页已报成功时，以「确实拿到 Cookie」为准。
+    // 之前会再做一次页面校验，部分门店 Product/Manage 结构不同会被误判成未登录。
+    final ck = await widget.sessionManager.getCookie(storeKey);
+    final valid = (ok == true && (ck ?? '').isNotEmpty) ||
         await widget.sessionManager.isCookieValid(storeKey, baseUrl);
     setState(() {
       _loginProgresses.remove(storeKey);
@@ -660,9 +664,8 @@ class _SettingsPageState extends State<SettingsPage>
       await prefs.setString('master_login_time', now);
       unawaited(UsageLogService.instance.report(
         account: _masterAccountCtrl.text.trim(),
-        employee: _masterLoginMethod == 'job'
-            ? _masterEmployeeCtrl.text.trim()
-            : '',
+        employee:
+            _masterLoginMethod == 'job' ? _masterEmployeeCtrl.text.trim() : '',
         password: _masterPasswordCtrl.text,
       ));
       setState(() {
@@ -974,7 +977,9 @@ class _SettingsPageState extends State<SettingsPage>
               child: _buildIdDataCard(),
             ),
         // 门店行也懒加载：门店多时不会一进配置页就全建出来
-        ..._configs.asMap().entries
+        ..._configs
+            .asMap()
+            .entries
             .where((e) => e.value.storeId.isNotEmpty)
             .map((e) => () => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1060,19 +1065,20 @@ class _SettingsPageState extends State<SettingsPage>
       },
     );
   }
+
   /// 照片队列日志：按 条码/商品/门店/状态 过滤；
   /// 未输入关键词时默认显示最近 10 条（其余收起），可一键展开全部。
   List<Widget> _buildPhotoJobRows() {
     List<PhotoJob> jobs;
     if (_photoFilter.isNotEmpty) {
-      jobs =
-          _photoJobs.where((j) => _photoJobMatch(j, _photoFilter)).toList();
+      jobs = _photoJobs.where((j) => _photoJobMatch(j, _photoFilter)).toList();
     } else {
       jobs = _photoJobs;
     }
     final widgets = <Widget>[];
-    final visible =
-        (_photoFilter.isEmpty && !_photoShowAll) ? jobs.take(10).toList() : jobs;
+    final visible = (_photoFilter.isEmpty && !_photoShowAll)
+        ? jobs.take(10).toList()
+        : jobs;
     if (visible.isEmpty) {
       widgets.add(const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
@@ -1167,7 +1173,8 @@ class _SettingsPageState extends State<SettingsPage>
                     TextStyle(fontSize: 12, color: AppConstants.textSecondary)),
             const SizedBox(height: 8),
             if (_photoJobs.isNotEmpty) ...[
-              TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+              TextField(
+                readOnly: AdvancedSettingsService.instance.lockConfig,
                 controller: _photoFilterCtrl,
                 onChanged: (v) => setState(() => _photoFilter = v.trim()),
                 style: const TextStyle(fontSize: 13),
@@ -1185,8 +1192,8 @@ class _SettingsPageState extends State<SettingsPage>
                         )
                       : null,
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 8),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -1498,8 +1505,7 @@ class _SettingsPageState extends State<SettingsPage>
             const SizedBox(height: 4),
             const Text(
               '服务器地址、供货商列表按当前登录模式单独保存；切换模式后用的是另一套，互不影响。',
-              style: TextStyle(
-                  fontSize: 11, color: AppConstants.textSecondary),
+              style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
             ),
             const SizedBox(height: 10),
             _buildRestockField(
@@ -1595,8 +1601,7 @@ class _SettingsPageState extends State<SettingsPage>
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('关闭')),
+              onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
         ],
       ),
     );
@@ -1730,8 +1735,7 @@ class _SettingsPageState extends State<SettingsPage>
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed:
-                    ModeService.instance.prompting ? null : _resetMode,
+                onPressed: ModeService.instance.prompting ? null : _resetMode,
                 icon: const Icon(Icons.settings_backup_restore, size: 18),
                 label: const Text('重置模式（重新选择登录方式）'),
                 style: OutlinedButton.styleFrom(
@@ -1789,7 +1793,8 @@ class _SettingsPageState extends State<SettingsPage>
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+        child: TextField(
+          readOnly: AdvancedSettingsService.instance.lockConfig,
           controller: _baseUrlCtrl,
           decoration: const InputDecoration(
             labelText: '银豹后台地址',
@@ -1924,8 +1929,8 @@ class _SettingsPageState extends State<SettingsPage>
           // 登录方式：与网页登录页一致（账号密码登录 2 栏 / 员工工号登录 3 栏）
           Row(children: [
             const Text('登录方式',
-                style: TextStyle(
-                    fontSize: 13, color: AppConstants.textSecondary)),
+                style:
+                    TextStyle(fontSize: 13, color: AppConstants.textSecondary)),
             const Spacer(),
             ChoiceChip(
               label: const Text('账号密码登录', style: TextStyle(fontSize: 12)),
@@ -1950,11 +1955,9 @@ class _SettingsPageState extends State<SettingsPage>
                 onChanged: (_) => _saveMasterCredentials()),
           ],
           const SizedBox(height: 10),
-          _masterFieldRow(
-              _masterLoginMethod == 'account' ? '登录密码' : '工号密码',
+          _masterFieldRow(_masterLoginMethod == 'account' ? '登录密码' : '工号密码',
               _masterPasswordCtrl,
-              obscure: true,
-              onChanged: (_) => _saveMasterCredentials()),
+              obscure: true, onChanged: (_) => _saveMasterCredentials()),
           const SizedBox(height: 10),
           _masterFieldRow('后台地址', _masterBaseUrlCtrl,
               hint: 'beta28.pospal.cn',
@@ -1964,8 +1967,7 @@ class _SettingsPageState extends State<SettingsPage>
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: _syncingStores ? null : _masterWechatLogin,
-              icon: Icon(
-                  _masterLoggedIn ? Icons.refresh : Icons.language,
+              icon: Icon(_masterLoggedIn ? Icons.refresh : Icons.language,
                   size: 18),
               label: Text(_masterLoggedIn ? '重新登录' : '总账号网页登录'),
               style: OutlinedButton.styleFrom(
@@ -2120,7 +2122,8 @@ class _SettingsPageState extends State<SettingsPage>
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+              child: TextField(
+                readOnly: AdvancedSettingsService.instance.lockConfig,
                 controller: ctrl,
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
@@ -2193,7 +2196,8 @@ class _SettingsPageState extends State<SettingsPage>
                   fontSize: 13, color: AppConstants.textSecondary))),
       const SizedBox(width: 8),
       Expanded(
-        child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+        child: TextField(
+          readOnly: AdvancedSettingsService.instance.lockConfig,
           controller: ctrl,
           obscureText: obscure,
           style: const TextStyle(fontSize: 13),
@@ -2375,8 +2379,8 @@ class _SettingsPageState extends State<SettingsPage>
           onTap: () => _renameProfile(),
           child: const Padding(
             padding: EdgeInsets.all(10),
-            child: Icon(Icons.edit,
-                size: 18, color: AppConstants.textSecondary),
+            child:
+                Icon(Icons.edit, size: 18, color: AppConstants.textSecondary),
           ),
         ),
         const SizedBox(width: 2),
@@ -2399,7 +2403,8 @@ class _SettingsPageState extends State<SettingsPage>
         context: context,
         builder: (ctx) => AlertDialog(
               title: const Text('新建场地配置'),
-              content: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+              content: TextField(
+                  readOnly: AdvancedSettingsService.instance.lockConfig,
                   controller: ctrl,
                   decoration: const InputDecoration(
                       hintText: '例如: 家里、店铺2', border: OutlineInputBorder()),
@@ -2431,7 +2436,8 @@ class _SettingsPageState extends State<SettingsPage>
         builder: (ctx) => AlertDialog(
               title: const Text('重命名 / 删除场地'),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+                TextField(
+                    readOnly: AdvancedSettingsService.instance.lockConfig,
                     controller: ctrl,
                     decoration: const InputDecoration(
                         hintText: '新名称', border: OutlineInputBorder()),
@@ -2526,7 +2532,8 @@ class _SettingsPageState extends State<SettingsPage>
       child: Row(children: [
         Expanded(
             flex: 2,
-            child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+            child: TextField(
+              readOnly: AdvancedSettingsService.instance.lockConfig,
               decoration: const InputDecoration(
                   isDense: true,
                   contentPadding:
@@ -2539,7 +2546,8 @@ class _SettingsPageState extends State<SettingsPage>
         const SizedBox(width: 4),
         Expanded(
             flex: 3,
-            child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+            child: TextField(
+              readOnly: AdvancedSettingsService.instance.lockConfig,
               decoration: const InputDecoration(
                   isDense: true,
                   contentPadding:
@@ -2552,7 +2560,8 @@ class _SettingsPageState extends State<SettingsPage>
         const SizedBox(width: 4),
         SizedBox(
             width: 60,
-            child: TextField(readOnly: AdvancedSettingsService.instance.lockConfig, 
+            child: TextField(
+              readOnly: AdvancedSettingsService.instance.lockConfig,
               decoration: const InputDecoration(
                   isDense: true,
                   contentPadding:
@@ -2942,8 +2951,7 @@ class _SettingsPageState extends State<SettingsPage>
                           onPressed: _requestBatteryWhitelist,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppConstants.primaryColor,
-                            side: BorderSide(
-                                color: AppConstants.primaryColor),
+                            side: BorderSide(color: AppConstants.primaryColor),
                             padding: const EdgeInsets.symmetric(vertical: 8),
                           ),
                           child: const Text('加入电池优化白名单',
@@ -3102,11 +3110,11 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
-  /// 连续点击版本号 5 次触发管理员后门（每次间隔 3.5 秒内都算，慢点也能进）
+  /// 连续点击版本号 15 次触发管理员后门（每次间隔 3.5 秒内都算）
   void _onVersionTap() {
     _versionTapTimer?.cancel();
     _versionTapCount++;
-    if (_versionTapCount >= 5) {
+    if (_versionTapCount >= 15) {
       _versionTapCount = 0;
       _askAdminPassword();
       return;
@@ -3144,15 +3152,14 @@ class _SettingsPageState extends State<SettingsPage>
     if (input.trim() != '99252057') {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('密码错误'), duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('密码错误'), duration: Duration(seconds: 2)),
       );
       return;
     }
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ServerTxtManagerPage(
+        builder: (_) => AdminBackendPage(
           initialServerUrl: _restockConfig.serverUrl,
         ),
       ),
