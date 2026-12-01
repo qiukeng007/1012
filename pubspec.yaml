@@ -20,6 +20,8 @@ dependencies:
   shared_preferences: ^2.2.0
   # 加密存储（密码）
   flutter_secure_storage: ^9.0.0
+  # 管理端注册机：Ed25519 私钥签发
+  cryptography: ^2.7.0
   # 条码扫描
   mobile_scanner: ^7.0.0
   # 图片选择（补货拍照）
