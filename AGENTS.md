@@ -1,4 +1,4 @@
-﻿# AGENTS.md — pospal_stock_app
+# AGENTS.md — pospal_stock_app
 
 ## 改动范围铁律（最高优先级）
 - 只改用户指定的内容，禁止自作主张扩大范围
@@ -157,3 +157,21 @@ Python `newline=''` 改变了文件读取方式，导致 `\r\n` vs `\n` 不匹�
   - 浏览器 JS：`dec(v)`
   - Dart 侧目前只生成不解析，所以 App 不用解
 - 每个汉字占 9 个字符，**操作员名字要短**（2~3 个字），太长条码会细到扫不出来
+---
+
+## Shorebird 应用对照表（2026-12-01，发补丁前必看）
+
+| 项目 | 目录 | Shorebird App 名 | app_id | 包名 | 当前 Release |
+|---|---|---|---|---|---|
+| 银豹查询（主） | `D:\APP_DEMO\1012` | 银豹查询 | `5959617e-7189-41d1-9b87-e95692f06764` | `com.example.pospal_stock_app` | `1.0.24+57` |
+| 银豹查询-销售版 | `D:\APP_DEMO\1012 - sell` | 银豹查询-销售版 | `1d6f8952-38a2-49e8-9563-7a61786e5c13` | `com.qiukeng.pospalstock.sell` | `1.0.33+66`（仅安卓） |
+
+### 铁律
+- 两个项目的 `shorebird.yaml` **app_id 绝不能相同**。销售版以前误用主包 app_id，2026-12-01 已修正。
+- 发补丁前核对三件事：**当前目录 / app_id / release 版本**，三者必须匹配。
+- 主包（`1.0.24+57`）：补丁走 GitHub Actions `ios-shorebird.yml`（安卓+iOS 一起发），不要在本机随手 `shorebird patch`。
+- 销售版（`1.0.33+66`）：目前只有安卓 release，补丁命令：
+  `shorebird patch --platforms=android --release-version=1.0.33+66`
+- 销售版 iOS：暂无 CI 工作流（现有 ios-shorebird.yml 在 1012 仓库、打的是主包）。
+- 核对命令：`shorebird apps list` / `shorebird releases list` / `shorebird usage`
+- 免费额度：Hobby 5000 次补丁安装/月，App 数量不限。
