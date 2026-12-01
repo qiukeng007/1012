@@ -33,7 +33,12 @@ class UpdateService {
       final resp = await http.get(uri).timeout(const Duration(seconds: 6));
       if (resp.statusCode != 200) return '';
       // 服务器一般不带 charset，必须按 UTF-8 解字节，否则中文乱码
-      final body = utf8.decode(resp.bodyBytes, allowMalformed: true);
+      final body = utf8.decode(resp.bodyBytes, allowMalformed: true).trim();
+      // 文件不存在时服务器返回的是 404 HTML，不能当更新内容显示
+      final lower = body.toLowerCase();
+      if (lower.startsWith('<!doctype') || lower.contains('<html')) {
+        return '';
+      }
       return body.replaceFirst('\uFEFF', '').trim();
     } catch (_) {
       return '';
