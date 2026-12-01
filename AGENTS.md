@@ -164,7 +164,7 @@ Python `newline=''` 改变了文件读取方式，导致 `\r\n` vs `\n` 不匹�
 | 项目 | 目录 | Shorebird App 名 | app_id | 包名 | 当前 Release |
 |---|---|---|---|---|---|
 | 银豹查询（主） | `D:\APP_DEMO\1012` | 银豹查询 | `5959617e-7189-41d1-9b87-e95692f06764` | `com.example.pospal_stock_app` | `1.0.24+57` |
-| 银豹查询-销售版 | `D:\APP_DEMO\1012 - sell` | 银豹查询-销售版 | `1d6f8952-38a2-49e8-9563-7a61786e5c13` | `com.qiukeng.pospalstock.sell` | `1.0.33+66`（仅安卓） |
+| 银豹查询-销售版 | `D:\APP_DEMO\1012 - sell` | 银豹查询-销售版 | `1d6f8952-38a2-49e8-9563-7a61786e5c13` | `com.qiukeng.pospalstock.sell` | `1.0.34+67`（安卓+iOS） |
 
 ### 铁律
 - 两个项目的 `shorebird.yaml` **app_id 绝不能相同**。销售版以前误用主包 app_id，2026-12-01 已修正。
@@ -172,6 +172,6 @@ Python `newline=''` 改变了文件读取方式，导致 `\r\n` vs `\n` 不匹�
 - 主包（`1.0.24+57`）：补丁走 GitHub Actions `ios-shorebird.yml`（安卓+iOS 一起发），不要在本机随手 `shorebird patch`。
 - 销售版（`1.0.33+66`）：目前只有安卓 release，补丁命令：
   `shorebird patch --platforms=android --release-version=1.0.33+66`
-- 销售版 iOS：暂无 CI 工作流（现有 ios-shorebird.yml 在 1012 仓库、打的是主包）。
+- 销售版 iOS：**用 https://github.com/qiukeng007/1012-sell （main）的 `ios-shorebird.yml` 构建**，`SHOREBIRD_TOKEN` 需配在该仓库；**不要再用 1012 仓库打销售版 iOS**
 - 核对命令：`shorebird apps list` / `shorebird releases list` / `shorebird usage`
 - 免费额度：Hobby 5000 次补丁安装/月，App 数量不限。
