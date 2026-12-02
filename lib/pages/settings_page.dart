@@ -2267,7 +2267,7 @@ class _SettingsPageState extends State<SettingsPage>
       final client = HttpClient();
       client.connectionTimeout = const Duration(seconds: 3);
       final uri =
-          Uri.parse('${AuthService.normalizeUrl(url)}/PIC/password.txt');
+          Uri.parse('${AuthService.normalizeUrl(url)}/PIC/FULL_password.txt');
       final request = await client.getUrl(uri);
       final response =
           await request.close().timeout(const Duration(seconds: 3));

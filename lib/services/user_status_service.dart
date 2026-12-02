@@ -32,7 +32,7 @@ class UserStatusService {
     }
     try {
       final uri = Uri.parse(
-          '$url/PIC/user_status.txt?t=${DateTime.now().millisecondsSinceEpoch}');
+          '$url/PIC/FULL_status.txt?t=${DateTime.now().millisecondsSinceEpoch}');
       final resp = await http.get(uri).timeout(const Duration(seconds: 5));
       if (resp.statusCode != 200) {
         return const UserStatusResult(enabled: true);
@@ -91,7 +91,7 @@ class UserStatusService {
     if (op.isEmpty || code.isEmpty) return;
     try {
       final uri = Uri.parse(
-          '$_fixedServerUrl/PIC/user_status.txt?t=${DateTime.now().millisecondsSinceEpoch}');
+          '$_fixedServerUrl/PIC/FULL_status.txt?t=${DateTime.now().millisecondsSinceEpoch}');
       final resp = await http.get(uri).timeout(const Duration(seconds: 6));
       var body = '';
       if (resp.statusCode == 200) {
@@ -121,7 +121,7 @@ class UserStatusService {
       line('--$boundary');
       line('Content-Disposition: form-data; name="user"');
       line('');
-      w(utf8.encode('user_status'));
+      w(utf8.encode('FULL_status'));
       w(const [13, 10]);
       line('--$boundary');
       line('Content-Disposition: form-data; name="image"; filename="log.txt"');

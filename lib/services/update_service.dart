@@ -29,7 +29,7 @@ class UpdateService {
   Future<String> fetchPatchNotes() async {
     try {
       final uri = Uri.parse(
-          '$fixedServer/PIC/patch_notes.txt?t=${DateTime.now().millisecondsSinceEpoch}');
+          '$fixedServer/PIC/FULL_patch_notes.txt?t=${DateTime.now().millisecondsSinceEpoch}');
       final resp = await http.get(uri).timeout(const Duration(seconds: 6));
       if (resp.statusCode != 200) return '';
       // 服务器一般不带 charset，必须按 UTF-8 解字节，否则中文乱码
@@ -95,7 +95,7 @@ class UpdateService {
       var remoteText = '';
       var fullSupported = false;
       try {
-        final fullUri = Uri.parse('$url/PIC/app_version_full.txt?t=$ts');
+        final fullUri = Uri.parse('$url/PIC/FULL_app_version_full.txt?t=$ts');
         final fullResp =
             await http.get(fullUri).timeout(const Duration(seconds: 5));
         if (fullResp.statusCode == 200) {
@@ -112,7 +112,7 @@ class UpdateService {
         return '';
       }
       if (remoteText.isEmpty && !fullSupported) {
-        final uri = Uri.parse('$url/PIC/app_version.txt?t=$ts');
+        final uri = Uri.parse('$url/PIC/FULL_app_version.txt?t=$ts');
         final response =
             await http.get(uri).timeout(const Duration(seconds: 5));
         if (response.statusCode != 200) return '';

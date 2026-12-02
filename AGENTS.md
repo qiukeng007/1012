@@ -175,3 +175,10 @@ Python `newline=''` 改变了文件读取方式，导致 `\r\n` vs `\n` 不匹�
 - 销售版 iOS：**用 https://github.com/qiukeng007/1012-sell （main）的 `ios-shorebird.yml` 构建**，`SHOREBIRD_TOKEN` 需配在该仓库；**不要再用 1012 仓库打销售版 iOS**
 - 核对命令：`shorebird apps list` / `shorebird releases list` / `shorebird usage`
 - 免费额度：Hobby 5000 次补丁安装/月，App 数量不限。
+
+### 2026-12-03（命名规则，长期有效）
+- 全功能版所有使用记录/上报文件一律 `FULL_操作员_设备_识别码.txt`，不再出现无前缀文件
+- 销售版所有使用记录/上报文件一律 `SELL_操作员_设备_识别码.txt`
+- 旧文件迁移时也要补齐对应前缀，避免服务器上出现两份记录
+- 更新版本文件必须分开：全功能版 `https://wenzi778899.dpdns.org/PIC/`，销售版 `https://wenzi778899.dpdns.org/sell/PIC/`
+- 版本验证固定走上述固定后台，不读用户自建的补货服务器

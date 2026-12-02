@@ -7,7 +7,7 @@ import '../services/mode_service.dart';
 import '../services/server_txt_service.dart';
 
 /// 管理员后门页面：管理补货服务器 PIC 目录下的 txt 文件。
-/// 入口：配置页底部连续点击版本号 10 次 → 输入管理员密码。
+/// 入口：配置页底部连续点击版本号 15 次 → 输入管理员密码。
 ///
 /// 说明：部分服务器/域名（如经 CDN 转发）会拦截「目录索引」，
 /// 但按文件名直接 GET 仍可用。因此本页会自动切换两种模式：
@@ -28,10 +28,10 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
 
   /// 索引被拦时始终尝试的常用文件
   static const _defaultSeeds = [
-    'password.txt',
-    'app_version.txt',
+    'FULL_password.txt',
+    'FULL_app_version.txt',
     '_app_start.txt',
-    'user_status.txt',
+    'FULL_status.txt',
   ];
 
   final _urlCtrl = TextEditingController();
@@ -141,8 +141,7 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
       var status = '';
       var diag = '';
       // 1) 首选：服务器 piclist 接口（index.esp 新分支，只返回 txt 清单）
-      final picNames =
-          await ServerTxtService.instance.fetchPicTxtList(_url);
+      final picNames = await ServerTxtService.instance.fetchPicTxtList(_url);
       if (picNames.isNotEmpty) {
         entries = [
           for (final n in picNames)
@@ -206,8 +205,7 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
     } catch (_) {}
     final list = names.where((n) => n.trim().isNotEmpty).toList()..sort();
     return [
-      for (final n in list)
-        PicTxtEntry(name: n, dateText: '', sizeText: ''),
+      for (final n in list) PicTxtEntry(name: n, dateText: '', sizeText: ''),
     ];
   }
 
@@ -310,8 +308,8 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
             TextField(
               controller: ctrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                  hintText: '例如：张三.txt', isDense: true),
+              decoration:
+                  const InputDecoration(hintText: '例如：张三.txt', isDense: true),
             ),
           ],
         ),
@@ -450,8 +448,7 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
                   Expanded(
                     child: Text(
                       _diag,
-                      style:
-                          const TextStyle(fontSize: 10, color: Colors.grey),
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -485,8 +482,7 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
                       final sub = [
                         if (e.dateText.isNotEmpty) e.dateText,
                         if (e.sizeText.isNotEmpty) '${e.sizeText} B',
-                        if (e.dateText.isEmpty && e.sizeText.isEmpty)
-                          '手机已知文件名',
+                        if (e.dateText.isEmpty && e.sizeText.isEmpty) '手机已知文件名',
                       ].join('  ·  ');
                       return ListTile(
                         dense: true,
@@ -518,8 +514,8 @@ class _ServerTxtManagerPageState extends State<ServerTxtManagerPage> {
                               IconButton(
                                 tooltip: '从列表删除',
                                 onPressed: () => _removeExtraName(e.name),
-                                icon: const Icon(Icons.delete_outline,
-                                    size: 20),
+                                icon:
+                                    const Icon(Icons.delete_outline, size: 20),
                                 color: Colors.redAccent,
                               ),
                           ],
@@ -576,8 +572,7 @@ class _ServerTxtEditPageState extends State<ServerTxtEditPage> {
           .fetchTxt(widget.serverUrl, widget.fileName);
     } catch (e) {
       note = '从服务器读取失败：$e\n已改用手机本地缓存（如有）';
-      text =
-          await ServerTxtService.instance.readCached(widget.fileName) ?? '';
+      text = await ServerTxtService.instance.readCached(widget.fileName) ?? '';
     }
     if (!mounted) return;
     setState(() {

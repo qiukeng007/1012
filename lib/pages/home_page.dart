@@ -650,8 +650,8 @@ class _HomePageState extends State<HomePage>
     final wasOnline = _serverOnline;
     // 多路径尝试（大小写都试）
     for (final path in [
-      '/PIC/password.txt',
-      '/pic/password.txt',
+      '/PIC/FULL_password.txt',
+      '/pic/FULL_password.txt',
       '/index.esp?query_booking',
       '/'
     ]) {
