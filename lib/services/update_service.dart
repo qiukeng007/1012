@@ -67,8 +67,9 @@ class UpdateService {
   /// 返回服务器上的新版本号文本（如 "1.0.13"）；已是最新或检查失败返回空字符串。
   /// 兼容旧格式：服务器只写 "43" 时按 build 号比较。
   Future<String> checkUpdate(String serverUrl) async {
-    final url = normalizeUrl(serverUrl);
-    if (url.isEmpty) return '';
+    // 版本验证固定走后台根目录 /PIC/，不受用户自建补货服务器影响；
+    // 销售版独立走 /sell/PIC/，两边互不干扰。
+    const url = fixedServer;
 
     List<int> parse(String s) {
       final t = s.trim();
