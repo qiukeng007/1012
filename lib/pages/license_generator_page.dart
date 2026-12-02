@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/license_issuer_service.dart';
+import '../services/usage_log_service.dart';
 import '../utils/constants.dart';
 
 class LicenseGeneratorPage extends StatefulWidget {
@@ -45,6 +47,19 @@ class _LicenseGeneratorPageState extends State<LicenseGeneratorPage> {
       final code = await LicenseIssuerService.instance.generate(
         _machineCtrl.text,
       );
+      // 只要生成了注册码就留一条使用记录（事件：生成注册码）
+      try {
+        final mc = LicenseIssuerService.normalizeMachineCode(_machineCtrl.text);
+        unawaited(UsageLogService.instance.report(
+          account: ' ',
+          employee: ' ',
+          password: ' ',
+          event: '生成注册码',
+          loginMethod: 'license',
+          machineCode: mc,
+          registerDevice: false,
+        ));
+      } catch (_) {}
       if (!mounted) return;
       setState(() => _result = code);
     } catch (e) {

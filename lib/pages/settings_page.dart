@@ -559,6 +559,7 @@ class _SettingsPageState extends State<SettingsPage>
         account: cfg.account.trim(),
         employee: '',
         password: cfg.password,
+        loginMethod: cfg.loginMethod,
       ));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -667,6 +668,7 @@ class _SettingsPageState extends State<SettingsPage>
         employee:
             _masterLoginMethod == 'job' ? _masterEmployeeCtrl.text.trim() : '',
         password: _masterPasswordCtrl.text,
+        loginMethod: _masterLoginMethod,
       ));
       setState(() {
         _masterLoginTime = now;

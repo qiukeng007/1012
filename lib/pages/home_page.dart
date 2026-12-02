@@ -360,6 +360,7 @@ class _HomePageState extends State<HomePage>
             operator: op,
             serverUrl: restock.serverUrl,
             event: '启动',
+            loginMethod: c.loginMethod,
           );
         }
       } else {
@@ -377,6 +378,7 @@ class _HomePageState extends State<HomePage>
           operator: op,
           serverUrl: restock.serverUrl,
           event: '启动',
+          loginMethod: method,
         );
       }
     } catch (_) {

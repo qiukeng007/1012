@@ -87,6 +87,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // 本机机器码：使用记录和 user_status.txt 登记用
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.pospal_stock_app/license",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getMachineCode" -> result.success(DeviceLicense.machineCode(this))
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startService" -> {
