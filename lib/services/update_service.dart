@@ -152,7 +152,7 @@ class UpdateService {
   /// 打开浏览器下载 APK
   Future<bool> openDownloadPage(String serverUrl) async {
     final baseUrl = normalizeUrl(serverUrl);
-    final url = '$baseUrl/PIC/app-release.apk';
+    final url = '$baseUrl/PIC/FULL_app-release.apk';
     final uri = Uri.parse(url);
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
