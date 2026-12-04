@@ -28,6 +28,7 @@ import '../utils/image_quality.dart';
 import 'stock_history_page.dart';
 import '../models/query_log.dart';
 import '../widgets/barcode_icon.dart';
+import '../widgets/category_glyph.dart';
 import '../widgets/crop_page.dart';
 import '../widgets/printer_widgets.dart';
 import '../widgets/transfer_store_card.dart';
@@ -1701,7 +1702,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.category,
+                  const CategoryGlyph(
                       size: 14, color: AppConstants.textSecondary),
                   const SizedBox(width: 6),
                   const Text('分类：',
