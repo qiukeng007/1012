@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'update_service.dart';
 
@@ -83,35 +84,53 @@ class UserStatusService {
   static String _norm(String s) =>
       s.replaceAll('-', '').replaceAll(' ', '').trim().toUpperCase();
 
-  /// 自动登记本机：user_status.txt 里没有这个机器码时追加
+  static const String _registeredKey = 'full_status_registered_mc';
+
+  /// 自动登记本机：状态名单里没有这个机器码时追加
   /// `操作员|机器码|1|启用`，然后整份回传。
+  ///
+  /// 只在首次登记时写一次；GET 失败或返回异常页时绝不覆盖服务器文件，
+  /// 避免把别的用户记录整份冲掉。
   static Future<void> syncRegistry(String operator, String machineCode) async {
     final op = operator.trim();
     final code = _norm(machineCode);
     if (op.isEmpty || code.isEmpty) return;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if ((prefs.getString(_registeredKey) ?? '') == code) return;
+
       final uri = Uri.parse(
           '$_fixedServerUrl/PIC/FULL_status.txt?t=${DateTime.now().millisecondsSinceEpoch}');
       final resp = await http.get(uri).timeout(const Duration(seconds: 6));
-      var body = '';
+      String body;
       if (resp.statusCode == 200) {
         body = utf8.decode(resp.bodyBytes, allowMalformed: true);
-        if (body.toLowerCase().contains('<html')) body = '';
+        // 返回 HTML（403/404 错误页、WAF 拦截页）说明这次读取不可信，直接放弃
+        if (body.toLowerCase().contains('<html')) return;
+      } else if (resp.statusCode == 404) {
+        body = '';
+      } else {
+        return;
       }
       final exists = body.split(RegExp(r'\r?\n')).any((line) {
         final parts = line.split('|');
         if (parts.length >= 4) return _norm(parts[1]) == code;
         return false;
       });
-      if (exists) return;
+      if (exists) {
+        await prefs.setString(_registeredKey, code);
+        return;
+      }
       final entry = '$op|${machineCode.trim()}|1|启用';
       final head = body.trimRight();
       final content = '${head.isEmpty ? '' : '$head\r\n'}$entry\r\n';
-      await _uploadText(content);
+      if (await _uploadText(content)) {
+        await prefs.setString(_registeredKey, code);
+      }
     } catch (_) {}
   }
 
-  static Future<void> _uploadText(String text) async {
+  static Future<bool> _uploadText(String text) async {
     try {
       final bytes = utf8.encode(text);
       final boundary = '----cashcarry${DateTime.now().millisecondsSinceEpoch}';
@@ -145,6 +164,9 @@ class UserStatusService {
       } finally {
         client.close();
       }
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
