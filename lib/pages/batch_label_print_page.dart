@@ -129,33 +129,49 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
     HapticFeedback.mediumImpact();
     setState(() {
       _busy = true;
-      _status = '正在发送打印…';
+      _status = '正在发送批量文件…';
     });
-    final addr = '${p1.ip.trim()}:18888';
-    var ok = 0;
-    for (final item in _items) {
-      final json = jsonEncode({
-        'barcode': item.barcode,
-        'name': item.name,
-        'price': item.price,
-        'supplier': '',
-        'unit': '',
-        'templateId': 'p1',
-        'showPrice': '1',
-        'qty': '1',
-      });
-      final err = await _postJson(addr, json);
-      if (err != null) {
-        if (mounted) {
-          setState(() => _status = '第 ${ok + 1} 张打印失败：$err');
-        }
-        return;
-      }
-      ok++;
-      // 打印软件每 1 秒检查一次 print_data.json，间隔必须大于它的处理周期，否则会覆盖\n      await Future<void>.delayed(const Duration(milliseconds: 2000));
+    String clean(String s) => s
+        .replaceAll('|', ' ')
+        .replaceAll('\r', ' ')
+        .replaceAll('\n', ' ')
+        .trim();
+    final lines = _items
+        .map((e) => '${clean(e.barcode)}|${clean(e.name)}|${clean(e.price)}|1')
+        .join('\r\n');
+    final body = 'BATCH\r\n$lines\r\n';
+    final err = await _postRaw('${p1.ip.trim()}:18888', body);
+    if (!mounted) return;
+    if (err != null) {
+      setState(() => _status = '发送失败：$err');
+    } else {
+      setState(() =>
+          _status = '已发送 ${_items.length} 个商品，请在电脑端点「批量打印」');
     }
-    if (mounted) {
-      setState(() => _status = '已发送 $ok / ${_items.length} 张到大价签打印机 ✓');
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<String?> _postRaw(String addr, String text) async {
+    try {
+      final parts = addr.split(':');
+      final ip = parts[0];
+      final port = int.tryParse(parts.length > 1 ? parts[1] : '18888') ?? 18888;
+      final body = utf8.encode(text);
+      final all = utf8.encode('POST /batch HTTP/1.1\r\n'
+              'Host: $addr\r\n'
+              'Content-Type: text/plain; charset=utf-8\r\n'
+              'Content-Length: ${body.length}\r\n'
+              'Connection: close\r\n'
+              '\r\n') +
+          body;
+      final socket =
+          await Socket.connect(ip, port, timeout: const Duration(seconds: 5));
+      socket.add(all);
+      await socket.flush();
+      await socket.close();
+      return null;
+    } catch (e) {
+      return '连接失败: $e';
     }
   }
 
