@@ -12,11 +12,28 @@ import '../utils/constants.dart';
 import '../widgets/scanner_view.dart';
 import '../widgets/barcode_icon.dart';
 
+String _numberToChinese(double value) {
+  const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  final parts = value.toStringAsFixed(2).split('.');
+  final intPart = parts[0];
+  final decPart = parts[1];
+  final buffer = StringBuffer();
+  for (var i = 0; i < intPart.length; i++) {
+    buffer.write(digits[intPart.codeUnitAt(i) - 0x30]);
+  }
+  buffer.write('.');
+  for (var i = 0; i < decPart.length; i++) {
+    buffer.write(digits[decPart.codeUnitAt(i) - 0x30]);
+  }
+  return buffer.toString();
+}
 class BatchLabelItem {
   final String barcode;
   final String name;
   final String price;
   final String unit;
+  final String supplier;
+  final double? buyPrice;
   int quantity;
 
   BatchLabelItem({
@@ -24,6 +41,8 @@ class BatchLabelItem {
     required this.name,
     required this.price,
     this.unit = '',
+    this.supplier = '',
+    this.buyPrice,
     this.quantity = 1,
   });
 }
@@ -108,6 +127,8 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         name: data.name,
         price: data.sellPrice?.toStringAsFixed(2) ?? '',
         unit: data.unit.trim() == '无' ? '' : data.unit.trim(),
+        supplier: data.supplier,
+        buyPrice: data.buyPrice,
       );
       if (!mounted) return;
       setState(() {
@@ -205,6 +226,15 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
     }
   }
 
+  Widget _qtyBtn(IconData icon, VoidCallback? onTap) {
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -222,20 +252,36 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                     autofocus: true,
                     keyboardType: AppConstants.numberKeyboard(),
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: '扫码或输入条码',
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: '搜索',
+                        onPressed: _busy ? null : () => _add(_ctrl.text),
+                        icon: const Icon(Icons.search, size: 22),
+                      ),
                     ),
                     onSubmitted: _add,
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  tooltip: '扫码',
-                  onPressed: _busy ? null : _scan,
-                  icon: const BarcodeIcon(
-                      size: 22, color: AppConstants.primaryColor),
+                SizedBox(
+                  height: 42,
+                  width: 48,
+                  child: ElevatedButton(
+                    onPressed: _busy ? null : _scan,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppConstants.primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppConstants.radiusSm),
+                      ),
+                    ),
+                    child: const BarcodeIcon(size: 22, color: Colors.white),
+                  ),
                 ),
               ],
             ),
@@ -268,41 +314,44 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                       final e = _items[i];
                       return ListTile(
                         dense: true,
-                        title: Text(e.name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text('${e.barcode}  售价 ${e.price}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        isThreeLine: true,
+                        title: Row(
                           children: [
-                            IconButton(
-                              tooltip: '减少',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _busy || e.quantity <= 1
-                                  ? null
-                                  : () => setState(() => e.quantity--),
-                              icon: const Icon(Icons.remove_circle_outline,
-                                  size: 18),
+                            Expanded(
+                              child: Text(e.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis),
                             ),
+                            _qtyBtn(
+                                Icons.remove_circle_outline,
+                                _busy || e.quantity <= 1
+                                    ? null
+                                    : () => setState(() => e.quantity--)),
                             Text('${e.quantity}',
                                 style: const TextStyle(fontSize: 13)),
-                            IconButton(
-                              tooltip: '增加',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() => e.quantity++),
-                              icon: const Icon(Icons.add_circle_outline,
-                                  size: 18),
-                            ),
-                            IconButton(
-                              tooltip: '移除',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() => _items.removeAt(i)),
-                              icon: const Icon(Icons.close, size: 16),
-                            ),
+                            _qtyBtn(Icons.add_circle_outline,
+                                _busy
+                                    ? null
+                                    : () => setState(() => e.quantity++)),
                           ],
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('条码：${e.barcode}'),
+                            Text(
+                                '进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}  售价：${e.price}'),
+                            Text(
+                                '单位：${e.unit.isEmpty ? "无" : e.unit}  供货商：${e.supplier.isEmpty ? "无" : e.supplier}'),
+                          ],
+                        ),
+                        trailing: IconButton(
+                          tooltip: '移除',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _items.removeAt(i)),
+                          icon: const Icon(Icons.close, size: 18),
                         ),
                       );
                     },
