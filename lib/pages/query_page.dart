@@ -34,7 +34,8 @@ import '../widgets/printer_widgets.dart';
 import '../widgets/transfer_store_card.dart';
 import '../models/printer_config.dart';
 import '../services/print_service.dart';
-import '../widgets/scanner_view.dart'; 'batch_label_print_page.dart';
+import '../widgets/scanner_view.dart';
+import 'batch_label_print_page.dart';
 import '../widgets/store_card.dart';
 import '../utils/constants.dart';
 
