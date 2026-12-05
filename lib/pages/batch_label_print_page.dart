@@ -15,11 +15,13 @@ class BatchLabelItem {
   final String barcode;
   final String name;
   final String price;
+  final String unit;
 
   const BatchLabelItem({
     required this.barcode,
     required this.name,
     required this.price,
+    this.unit = '',
   });
 }
 
@@ -102,6 +104,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         barcode: data.barcode.isNotEmpty ? data.barcode : code,
         name: data.name,
         price: data.sellPrice?.toStringAsFixed(2) ?? '',
+        unit: data.unit,
       );
       if (!mounted) return;
       setState(() {
@@ -137,7 +140,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         .replaceAll('\n', ' ')
         .trim();
     final lines = _items
-        .map((e) => '${clean(e.barcode)}|${clean(e.name)}|${clean(e.price)}|1')
+        .map((e) => '${clean(e.barcode)}|${clean(e.name)}|${clean(e.price)}|1|${clean(e.unit)}')
         .join('\r\n');
     final body = 'BATCH\r\n$lines\r\n';
     final err = await _postRaw('${p1.ip.trim()}:18888', body);
