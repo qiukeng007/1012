@@ -1020,7 +1020,7 @@ class _SettingsPageState extends State<SettingsPage>
             child: _buildPhotoQueueCard(),
           ),
       () => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: _buildModeResetCard(),
           ),
       () => Padding(
@@ -3101,13 +3101,13 @@ class _SettingsPageState extends State<SettingsPage>
 
   Widget _buildVersionInfo() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: _onVersionTap,
           icon: const Icon(Icons.info_outline, size: 18),
-          label: const Text('关于版本'),
+          label: Text('关于版本（${_appVersion}）'),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppConstants.primaryColor,
             side: const BorderSide(color: AppConstants.primaryColor),
