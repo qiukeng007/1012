@@ -10,18 +10,21 @@ import '../models/store_config.dart';
 import '../services/query_service.dart';
 import '../utils/constants.dart';
 import '../widgets/scanner_view.dart';
+import '../widgets/barcode_icon.dart';
 
 class BatchLabelItem {
   final String barcode;
   final String name;
   final String price;
   final String unit;
+  int quantity;
 
-  const BatchLabelItem({
+  BatchLabelItem({
     required this.barcode,
     required this.name,
     required this.price,
     this.unit = '',
+    this.quantity = 1,
   });
 }
 
@@ -140,7 +143,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         .replaceAll('\n', ' ')
         .trim();
     final lines = _items
-        .map((e) => '${clean(e.barcode)}|${clean(e.name)}|${clean(e.price)}|1|${clean(e.unit)}')
+        .map((e) => '${clean(e.barcode)}|${clean(e.name)}|${clean(e.price)}|${e.quantity}|${clean(e.unit)}')
         .join('\r\n');
     final body = 'BATCH\r\n$lines\r\n';
     final err = await _postRaw('${p1.ip.trim()}:18888', body);
@@ -149,7 +152,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
       setState(() => _status = '发送失败：$err');
     } else {
       setState(() =>
-          _status = '已发送 ${_items.length} 个商品，请在电脑端点「批量打印」');
+          _status = '已发送 ${_items.length} 个商品，正在打印…');
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -231,12 +234,8 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                 IconButton(
                   tooltip: '扫码',
                   onPressed: _busy ? null : _scan,
-                  icon: const Icon(Icons.qr_code_scanner),
-                ),
-                IconButton(
-                  tooltip: '添加',
-                  onPressed: _busy ? null : () => _add(_ctrl.text),
-                  icon: const Icon(Icons.add_circle_outline),
+                  icon: const BarcodeIcon(
+                      size: 22, color: AppConstants.primaryColor),
                 ),
               ],
             ),
@@ -272,12 +271,38 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                         title: Text(e.name,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text('${e.barcode}  售价 ${e.price}'),
-                        trailing: IconButton(
-                          tooltip: '移除',
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _items.removeAt(i)),
-                          icon: const Icon(Icons.close, size: 18),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: '减少',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _busy || e.quantity <= 1
+                                  ? null
+                                  : () => setState(() => e.quantity--),
+                              icon: const Icon(Icons.remove_circle_outline,
+                                  size: 18),
+                            ),
+                            Text('${e.quantity}',
+                                style: const TextStyle(fontSize: 13)),
+                            IconButton(
+                              tooltip: '增加',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => e.quantity++),
+                              icon: const Icon(Icons.add_circle_outline,
+                                  size: 18),
+                            ),
+                            IconButton(
+                              tooltip: '移除',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _items.removeAt(i)),
+                              icon: const Icon(Icons.close, size: 16),
+                            ),
+                          ],
                         ),
                       );
                     },
