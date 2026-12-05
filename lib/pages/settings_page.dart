@@ -1700,58 +1700,63 @@ class _SettingsPageState extends State<SettingsPage>
   /// 更换模式不会删除两种模式各自保存的门店/登录配置，可随时再切回。
   Widget _buildModeResetCard() {
     final storeMode = ModeService.instance.isStoreMode;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0,
-      color: AppConstants.bgColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(storeMode ? Icons.storefront : Icons.account_balance,
-                  size: 16, color: AppConstants.primaryColor),
-              const SizedBox(width: 6),
-              Text(storeMode ? '当前模式：门店模式' : '当前模式：总部模式',
+    return Column(
+      children: [
+        Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          color: AppConstants.bgColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(storeMode ? Icons.storefront : Icons.account_balance,
+                      size: 16, color: AppConstants.primaryColor),
+                  const SizedBox(width: 6),
+                  Text(storeMode ? '当前模式：门店模式' : '当前模式：总部模式',
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppConstants.primaryColor)),
+                ]),
+                const SizedBox(height: 6),
+                Text(
+                  storeMode
+                      ? '逐店填写账号/工号/密码分别登录（模式编号 1012-1）'
+                      : '总账号登录（模式编号 1012-2）',
                   style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppConstants.primaryColor)),
-            ]),
-            const SizedBox(height: 6),
-            Text(
-              storeMode
-                  ? '逐店填写账号/工号/密码分别登录（模式编号 1012-1）'
-                  : '总账号登录（模式编号 1012-2）',
-              style: const TextStyle(
-                  fontSize: 12, color: AppConstants.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '更换登录模式需重新登录，两种模式的配置会分别保留，不会丢失。',
-              style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: ModeService.instance.prompting ? null : _resetMode,
-                icon: const Icon(Icons.settings_backup_restore, size: 18),
-                label: const Text('重置模式（重新选择登录方式）'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppConstants.warningColor,
-                  side: BorderSide(color: AppConstants.warningColor),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                      fontSize: 12, color: AppConstants.textPrimary),
                 ),
-              ),
+                const SizedBox(height: 4),
+                const Text(
+                  '更换登录模式需重新登录，两种模式的配置会分别保留，不会丢失。',
+                  style:
+                      TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: ModeService.instance.prompting ? null : _resetMode,
+            icon: const Icon(Icons.settings_backup_restore, size: 18),
+            label: const Text('重置模式（重新选择登录方式）'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppConstants.warningColor,
+              side: BorderSide(color: AppConstants.warningColor),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -3096,7 +3101,7 @@ class _SettingsPageState extends State<SettingsPage>
 
   Widget _buildVersionInfo() {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
@@ -3131,7 +3136,25 @@ class _SettingsPageState extends State<SettingsPage>
             children: [
               SelectableText('当前版本：$_appVersion'),
               const SizedBox(height: 8),
-              const SelectableText('作者微信：qiu99252057'),
+              Row(
+                children: [
+                  const SelectableText('作者微信：qiu99252057'),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: '复制微信号',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.copy, size: 16),
+                    onPressed: () async {
+                      await Clipboard.setData(
+                          const ClipboardData(text: 'qiu99252057'));
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('微信号已复制')));
+                      }
+                    },
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               const Text('更新说明：',
                   style: TextStyle(fontWeight: FontWeight.w600)),
@@ -3141,18 +3164,6 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(
-                  const ClipboardData(text: 'qiu99252057'));
-              if (ctx.mounted) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('微信号已复制')));
-              }
-            },
-            icon: const Icon(Icons.copy, size: 16),
-            label: const Text('复制微信号'),
-          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('关闭'),
