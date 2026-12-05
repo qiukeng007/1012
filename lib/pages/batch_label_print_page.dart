@@ -104,7 +104,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         barcode: data.barcode.isNotEmpty ? data.barcode : code,
         name: data.name,
         price: data.sellPrice?.toStringAsFixed(2) ?? '',
-        unit: data.unit,
+        unit: data.unit.trim() == '无' ? '' : data.unit.trim(),
       );
       if (!mounted) return;
       setState(() {
