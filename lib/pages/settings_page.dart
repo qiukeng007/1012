@@ -1745,7 +1745,7 @@ class _SettingsPageState extends State<SettingsPage>
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppConstants.warningColor,
                   side: BorderSide(color: AppConstants.warningColor),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -1982,7 +1982,7 @@ class _SettingsPageState extends State<SettingsPage>
                     color: _masterLoggedIn
                         ? AppConstants.successColor
                         : AppConstants.primaryColor),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -3095,16 +3095,18 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Widget _buildVersionInfo() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      child: SizedBox(
+        width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: _onVersionTap,
-          icon: const Icon(Icons.info_outline, size: 16),
+          icon: const Icon(Icons.info_outline, size: 18),
           label: const Text('关于版本'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppConstants.textSecondary,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            foregroundColor: AppConstants.primaryColor,
+            side: const BorderSide(color: AppConstants.primaryColor),
+            padding: const EdgeInsets.symmetric(vertical: 12),
           ),
         ),
       ),
@@ -3139,6 +3141,18 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(
+                  const ClipboardData(text: 'qiu99252057'));
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text('微信号已复制')));
+              }
+            },
+            icon: const Icon(Icons.copy, size: 16),
+            label: const Text('复制微信号'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('关闭'),
@@ -3149,12 +3163,12 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   /// 连续点击版本号 15 次触发管理员后门（每次间隔 3.5 秒内都算）
-  /// 连续点击 5 次进入后台；单击（停 600ms）弹出「关于版本」。
+  /// 连续点击 18 次进入后台；单击（停 600ms）弹出「关于版本」。
   void _onVersionTap() {
     if (_adminDialogOpening) return;
     _versionTapTimer?.cancel();
     _versionTapCount++;
-    if (_versionTapCount >= 5) {
+    if (_versionTapCount >= 18) {
       _versionTapCount = 0;
       _versionTapTimer?.cancel();
       _adminDialogOpening = true;
