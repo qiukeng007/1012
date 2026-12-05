@@ -227,12 +227,19 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
   }
 
   Widget _qtyBtn(IconData icon, VoidCallback? onTap) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      padding: EdgeInsets.zero,
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Icon(
+          icon,
+          size: 20,
+          color: onTap == null
+              ? AppConstants.textSecondary
+              : AppConstants.primaryColor,
+        ),
+      ),
     );
   }
   @override
@@ -268,13 +275,14 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                 const SizedBox(width: 8),
                 SizedBox(
                   height: 42,
-                  width: 48,
                   child: ElevatedButton(
                     onPressed: _busy ? null : _scan,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppConstants.primaryColor,
                       foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 42),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
                         borderRadius:
                             BorderRadius.circular(AppConstants.radiusSm),
@@ -338,9 +346,8 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('条码：${e.barcode}'),
                             Text(
-                                '进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}  售价：${e.price}'),
+                                '${e.barcode}  售价：${e.price}  进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}'),
                             Text(
                                 '单位：${e.unit.isEmpty ? "无" : e.unit}  供货商：${e.supplier.isEmpty ? "无" : e.supplier}'),
                           ],
