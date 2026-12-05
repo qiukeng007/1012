@@ -17,7 +17,7 @@ import '../services/session_manager.dart';
 import '../services/query_logger.dart';
 import '../services/keepalive_logger.dart';
 import '../services/foreground_service.dart';
-import '../services/usage_log_service.dart';
+import '../services/usage_log_service.dart'; '../services/update_service.dart';
 import '../services/mode_service.dart';
 import '../widgets/operator_barcode_card.dart';
 import '../widgets/config_form.dart';
@@ -80,6 +80,7 @@ class _SettingsPageState extends State<SettingsPage>
   String _appVersion = '';
   int _versionTapCount = 0;
   Timer? _versionTapTimer;
+  bool _adminDialogOpening = false;
   String _serverStatus = '';
   Timer? _autoSaveTimer;
   Timer? _serverCheckTimer;
@@ -3096,33 +3097,73 @@ class _SettingsPageState extends State<SettingsPage>
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _onVersionTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-            child: Text(
-              '当前版本: $_appVersion',
-              style: const TextStyle(
-                  fontSize: 12, color: AppConstants.textSecondary),
-            ),
+        child: OutlinedButton.icon(
+          onPressed: _onVersionTap,
+          icon: const Icon(Icons.info_outline, size: 16),
+          label: const Text('关于版本'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppConstants.textSecondary,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           ),
         ),
       ),
     );
   }
 
+  Future<void> _showAboutVersion() async {
+    if (!mounted) return;
+    String notes = '';
+    try {
+      notes = await UpdateService().fetchPatchNotes();
+    } catch (_) {}
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('关于版本'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText('当前版本：$_appVersion'),
+              const SizedBox(height: 8),
+              const SelectableText('作者微信：qiu99252057'),
+              const SizedBox(height: 12),
+              const Text('更新说明：',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              SelectableText(notes.isEmpty ? '暂无更新说明' : notes),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 连续点击版本号 15 次触发管理员后门（每次间隔 3.5 秒内都算）
+  /// 连续点击 5 次进入后台；单击（停 600ms）弹出「关于版本」。
   void _onVersionTap() {
+    if (_adminDialogOpening) return;
     _versionTapTimer?.cancel();
     _versionTapCount++;
-    if (_versionTapCount >= 15) {
+    if (_versionTapCount >= 5) {
       _versionTapCount = 0;
-      _askAdminPassword();
+      _versionTapTimer?.cancel();
+      _adminDialogOpening = true;
+      _askAdminPassword().whenComplete(() => _adminDialogOpening = false);
       return;
     }
-    _versionTapTimer = Timer(const Duration(milliseconds: 3500), () {
+    _versionTapTimer = Timer(const Duration(milliseconds: 600), () {
+      final count = _versionTapCount;
       _versionTapCount = 0;
+      if (count == 1) _showAboutVersion();
     });
   }
 
