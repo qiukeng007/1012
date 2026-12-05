@@ -3151,26 +3151,28 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                       ),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 42,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => BatchLabelPrintPage(
-                        queryService: widget.queryService,
-                        configs: widget.configs,
-                        printerConfigs: widget.printerConfigs,
+            if (_hasIp('p1')) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => BatchLabelPrintPage(
+                          queryService: widget.queryService,
+                          configs: widget.configs,
+                          printerConfigs: widget.printerConfigs,
+                        ),
                       ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.print, size: 18),
-                label: const Text('批量打印价签'),
+                    );
+                  },
+                  icon: const Icon(Icons.print, size: 18),
+                  label: const Text('批量打印价签'),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

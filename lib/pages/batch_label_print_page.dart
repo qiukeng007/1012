@@ -152,7 +152,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
         return;
       }
       ok++;
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      // 打印软件每 1 秒检查一次 print_data.json，间隔必须大于它的处理周期，否则会覆盖\n      await Future<void>.delayed(const Duration(milliseconds: 2000));
     }
     if (mounted) {
       setState(() => _status = '已发送 $ok / ${_items.length} 张到大价签打印机 ✓');
