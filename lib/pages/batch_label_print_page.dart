@@ -229,18 +229,24 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
     }
   }
 
-  Widget _qtyBtn(IconData icon, VoidCallback? onTap) {
+  Widget _qtyBtn(String symbol, VoidCallback? onTap) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Icon(
-          icon,
-          size: 20,
-          color: onTap == null
-              ? AppConstants.textSecondary
-              : AppConstants.primaryColor,
+      child: SizedBox(
+        width: 28,
+        height: 28,
+        child: Center(
+          child: Text(
+            symbol,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: onTap == null
+                  ? Colors.grey.shade600
+                  : AppConstants.primaryColor,
+            ),
+          ),
         ),
       ),
     );
@@ -265,47 +271,59 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (_, i) {
                       final e = _items[i];
-                      return ListTile(
-                        dense: true,
-                        isThreeLine: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 2),
-                        title: Text('${e.barcode}  ${e.name}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Row(
                           children: [
-                            Text(
-                                '进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}  售价：${e.price}  单位：${e.unit.isEmpty ? "无" : e.unit}'),
-                            Text(
-                                '供货商：${e.supplier.isEmpty ? "无" : e.supplier}'),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _qtyBtn(
-                                Icons.remove_circle_outline,
-                                _busy || e.quantity <= 1
-                                    ? null
-                                    : () => setState(() => e.quantity--)),
-                            Text('${e.quantity}',
-                                style: const TextStyle(fontSize: 13)),
-                            _qtyBtn(
-                                Icons.add_circle_outline,
-                                _busy
-                                    ? null
-                                    : () => setState(() => e.quantity++)),
-                            IconButton(
-                              tooltip: '移除',
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                  minWidth: 28, minHeight: 28),
-                              padding: EdgeInsets.zero,
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() => _items.removeAt(i)),
-                              icon: const Icon(Icons.close, size: 18),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${e.barcode}  ${e.name}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                      '进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}  售价：${e.price}  单位：${e.unit.isEmpty ? "无" : e.unit}',
+                                      style: const TextStyle(fontSize: 12)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                      '供货商：${e.supplier.isEmpty ? "无" : e.supplier}',
+                                      style: const TextStyle(fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 112,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  _qtyBtn(
+                                      '−',
+                                      _busy || e.quantity <= 1
+                                          ? null
+                                          : () =>
+                                              setState(() => e.quantity--)),
+                                  Text('${e.quantity}',
+                                      style: const TextStyle(fontSize: 13)),
+                                  _qtyBtn(
+                                      '+',
+                                      _busy
+                                          ? null
+                                          : () =>
+                                              setState(() => e.quantity++)),
+                                  _qtyBtn(
+                                      '×',
+                                      _busy
+                                          ? null
+                                          : () => setState(
+                                              () => _items.removeAt(i))),
+                                ],
+                              ),
                             ),
                           ],
                         ),
