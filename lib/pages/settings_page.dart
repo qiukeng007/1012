@@ -3189,7 +3189,7 @@ class _SettingsPageState extends State<SettingsPage>
             FilledButton.icon(
               onPressed: () {
                 Navigator.pop(ctx);
-                UpdateService().openDownloadPage();
+                UpdateService().openDownloadPage('');
               },
               icon: const Icon(Icons.download, size: 16),
               label: Text('发现新版本 $newVer，点击下载'),
