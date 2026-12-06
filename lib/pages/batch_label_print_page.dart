@@ -232,15 +232,15 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
   Widget _qtyBtn(String symbol, VoidCallback? onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(17),
       child: SizedBox(
-        width: 28,
-        height: 28,
+        width: 34,
+        height: 34,
         child: Center(
           child: Text(
             symbol,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
               color: onTap == null
                   ? Colors.grey.shade600
@@ -298,7 +298,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                               ),
                             ),
                             SizedBox(
-                              width: 112,
+                              width: 150,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
@@ -308,14 +308,17 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                                           ? null
                                           : () =>
                                               setState(() => e.quantity--)),
+                                  const SizedBox(width: 4),
                                   Text('${e.quantity}',
-                                      style: const TextStyle(fontSize: 13)),
+                                      style: const TextStyle(fontSize: 14)),
+                                  const SizedBox(width: 4),
                                   _qtyBtn(
                                       '+',
                                       _busy
                                           ? null
                                           : () =>
                                               setState(() => e.quantity++)),
+                                  const SizedBox(width: 8),
                                   _qtyBtn(
                                       '×',
                                       _busy
@@ -324,6 +327,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                                               () => _items.removeAt(i))),
                                 ],
                               ),
+
                             ),
                           ],
                         ),
@@ -353,7 +357,7 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                               tooltip: '搜索',
                               onPressed:
                                   _busy ? null : () => _add(_ctrl.text),
-                              icon: const Icon(Icons.search, size: 22),
+                              icon: const Icon(Icons.search, size: 26),
                             ),
                           ),
                           onSubmitted: _add,
@@ -367,10 +371,6 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppConstants.primaryColor,
                             foregroundColor: Colors.white,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
-                            minimumSize: const Size(0, 42),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                   AppConstants.radiusSm),
