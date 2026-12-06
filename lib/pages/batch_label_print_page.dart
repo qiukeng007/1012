@@ -101,8 +101,15 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
       setState(() => _status = '没有勾选任何搜索门店，请先到配置页勾选门店');
       return;
     }
-    if (_items.any((e) => e.barcode == code)) {
-      setState(() => _status = '列表里已经有这个条码：$code');
+    // 已经存在的条码：再扫一次数量 +1，不再重复查询
+    final existing = _items.where((e) => e.barcode == code).firstOrNull;
+    if (existing != null) {
+      setState(() {
+        existing.quantity++;
+        _status = '${existing.name} 数量 +1（共 ${existing.quantity}）';
+        _ctrl.clear();
+      });
+      _focus.requestFocus();
       return;
     }
     setState(() {
