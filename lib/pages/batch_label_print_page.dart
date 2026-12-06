@@ -172,8 +172,11 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
     if (err != null) {
       setState(() => _status = '发送失败：$err');
     } else {
-      setState(() =>
-          _status = '已发送 ${_items.length} 个商品，正在打印…');
+      final count = _items.length;
+      setState(() {
+        _items.clear();
+        _status = '已发送 $count 个商品，正在打印…';
+      });
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -248,64 +251,6 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
       appBar: AppBar(title: const Text('批量打印价签')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _ctrl,
-                    focusNode: _focus,
-                    autofocus: true,
-                    keyboardType: AppConstants.numberKeyboard(),
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText: '扫码或输入条码',
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        tooltip: '搜索',
-                        onPressed: _busy ? null : () => _add(_ctrl.text),
-                        icon: const Icon(Icons.search, size: 22),
-                      ),
-                    ),
-                    onSubmitted: _add,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 42,
-                  child: ElevatedButton(
-                    onPressed: _busy ? null : _scan,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      minimumSize: const Size(0, 42),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppConstants.radiusSm),
-                      ),
-                    ),
-                    child: const BarcodeIcon(size: 22, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _status,
-                style: const TextStyle(
-                    fontSize: 12, color: AppConstants.textSecondary),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
           Expanded(
             child: _items.isEmpty
                 ? const Center(
@@ -323,13 +268,22 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                       return ListTile(
                         dense: true,
                         isThreeLine: true,
-                        title: Row(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 2),
+                        title: Text('${e.barcode}  ${e.name}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(e.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
-                            ),
+                            Text(
+                                '进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}  售价：${e.price}  单位：${e.unit.isEmpty ? "无" : e.unit}'),
+                            Text(
+                                '供货商：${e.supplier.isEmpty ? "无" : e.supplier}'),
+                          ],
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             _qtyBtn(
                                 Icons.remove_circle_outline,
                                 _busy || e.quantity <= 1
@@ -337,28 +291,23 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                                     : () => setState(() => e.quantity--)),
                             Text('${e.quantity}',
                                 style: const TextStyle(fontSize: 13)),
-                            _qtyBtn(Icons.add_circle_outline,
+                            _qtyBtn(
+                                Icons.add_circle_outline,
                                 _busy
                                     ? null
                                     : () => setState(() => e.quantity++)),
+                            IconButton(
+                              tooltip: '移除',
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                  minWidth: 28, minHeight: 28),
+                              padding: EdgeInsets.zero,
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _items.removeAt(i)),
+                              icon: const Icon(Icons.close, size: 18),
+                            ),
                           ],
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                                '${e.barcode}  售价：${e.price}  进价：${e.buyPrice == null ? "无" : _numberToChinese(e.buyPrice!)}'),
-                            Text(
-                                '单位：${e.unit.isEmpty ? "无" : e.unit}  供货商：${e.supplier.isEmpty ? "无" : e.supplier}'),
-                          ],
-                        ),
-                        trailing: IconButton(
-                          tooltip: '移除',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _items.removeAt(i)),
-                          icon: const Icon(Icons.close, size: 18),
                         ),
                       );
                     },
@@ -367,25 +316,86 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: (_items.isEmpty || _busy)
-                          ? null
-                          : () => setState(() => _items.clear()),
-                      child: const Text('清空'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _ctrl,
+                          focusNode: _focus,
+                          keyboardType: AppConstants.numberKeyboard(),
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: '扫码或输入条码',
+                            isDense: true,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              tooltip: '搜索',
+                              onPressed:
+                                  _busy ? null : () => _add(_ctrl.text),
+                              icon: const Icon(Icons.search, size: 22),
+                            ),
+                          ),
+                          onSubmitted: _add,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 42,
+                        child: ElevatedButton(
+                          onPressed: _busy ? null : _scan,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppConstants.primaryColor,
+                            foregroundColor: Colors.white,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            minimumSize: const Size(0, 42),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                  AppConstants.radiusSm),
+                            ),
+                          ),
+                          child:
+                              const BarcodeIcon(size: 22, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _status,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppConstants.textSecondary),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: (_items.isEmpty || _busy) ? null : _printAll,
-                      icon: const Icon(Icons.print, size: 18),
-                      label: Text('批量打印大价签（${_items.length}）'),
-                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: (_items.isEmpty || _busy)
+                              ? null
+                              : () => setState(() => _items.clear()),
+                          child: const Text('清空'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton.icon(
+                          onPressed: (_items.isEmpty || _busy)
+                              ? null
+                              : _printAll,
+                          icon: const Icon(Icons.print, size: 18),
+                          label: Text('批量打印大价签（${_items.length}）'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
