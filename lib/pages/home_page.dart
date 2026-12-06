@@ -24,6 +24,7 @@ import '../services/notify_service.dart';
 import '../services/photo_queue_service.dart';
 import '../services/mode_service.dart';
 import '../services/usage_log_service.dart';
+import '../services/server_recovery_service.dart';
 import '../models/keepalive_log.dart';
 import '../utils/constants.dart';
 import 'settings_page.dart';
@@ -131,6 +132,7 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
+    ServerRecoveryService.instance.start();
     WidgetsBinding.instance.addObserver(this);
     PhotoQueueService.instance.addListener(_onPhotoQueueChanged);
     _photoQueueSub = PhotoQueueService.instance.events.listen(_onPhotoJobEvent);
