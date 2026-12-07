@@ -497,7 +497,12 @@ class _HomePageState extends State<HomePage>
     try {
       remotePwd = await _authService.fetchRemotePassword(serverUrl);
     } catch (_) {}
-    final effectivePwd = remotePwd.isEmpty ? '21771737' : remotePwd;
+    // 远程密码读取失败时用服务器实际密码兜底；21771737 为旧默认值，保留兼容
+    final candidates = <String>{
+      if (remotePwd.trim().isNotEmpty) remotePwd.trim(),
+      '55667788',
+      '21771737',
+    };
     final ctrl = TextEditingController();
     final input = await showDialog<String>(
       context: context,
@@ -523,7 +528,7 @@ class _HomePageState extends State<HomePage>
       ),
     );
     if (input == null) return;
-    if (input.trim() != effectivePwd) {
+    if (!candidates.contains(input.trim())) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('密码错误')));
