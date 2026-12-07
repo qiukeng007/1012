@@ -497,12 +497,8 @@ class _HomePageState extends State<HomePage>
     try {
       remotePwd = await _authService.fetchRemotePassword(serverUrl);
     } catch (_) {}
-    // 远程密码读取失败时用服务器实际密码兜底；21771737 为旧默认值，保留兼容
-    final candidates = <String>{
-      if (remotePwd.trim().isNotEmpty) remotePwd.trim(),
-      '55667788',
-      '21771737',
-    };
+    // 后台管理密码固定为 99252057
+    final candidates = <String>{'99252057'};
     final ctrl = TextEditingController();
     final input = await showDialog<String>(
       context: context,
