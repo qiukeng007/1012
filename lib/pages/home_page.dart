@@ -493,12 +493,8 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _openAdminBackend() async {
     final serverUrl = UpdateService.fixedServer;
-    String remotePwd = '';
-    try {
-      remotePwd = await _authService.fetchRemotePassword(serverUrl);
-    } catch (_) {}
-    // 后台管理密码固定为 99252057
-    final candidates = <String>{'99252057'};
+    // 后台管理密码固定为 99252057；不再联网取远程密码，避免弹窗延迟
+    const candidates = <String>{'99252057'};
     final ctrl = TextEditingController();
     final input = await showDialog<String>(
       context: context,
