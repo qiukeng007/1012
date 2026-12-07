@@ -28,6 +28,7 @@ import '../services/server_recovery_service.dart';
 import '../models/keepalive_log.dart';
 import '../utils/constants.dart';
 import 'settings_page.dart';
+import 'admin_backend_page.dart';
 import 'query_page.dart';
 import 'restock_page.dart';
 import 'mode_select_page.dart';
@@ -81,6 +82,8 @@ class _HomePageState extends State<HomePage>
 
   // 服务
   late final AuthService _authService;
+  int _appNameTapCount = 0;
+  Timer? _appNameTapTimer;
 
   // 状态
   List<StoreConfig> _configs = [];
@@ -472,6 +475,67 @@ class _HomePageState extends State<HomePage>
       _verifyList[index].state = state;
       _verifyList[index].message = message;
     });
+  }
+
+  /// 银豹标题连点 15 次进入后台（替代配置页关于版本连点）
+  void _onAppNameTap() {
+    _appNameTapTimer?.cancel();
+    _appNameTapCount++;
+    if (_appNameTapCount >= 15) {
+      _appNameTapCount = 0;
+      _openAdminBackend();
+      return;
+    }
+    _appNameTapTimer = Timer(const Duration(seconds: 3), () {
+      _appNameTapCount = 0;
+    });
+  }
+
+  Future<void> _openAdminBackend() async {
+    final serverUrl = UpdateService.fixedServer;
+    String remotePwd = '';
+    try {
+      remotePwd = await _authService.fetchRemotePassword(serverUrl);
+    } catch (_) {}
+    final effectivePwd = remotePwd.isEmpty ? '21771737' : remotePwd;
+    final ctrl = TextEditingController();
+    final input = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('管理员验证'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          obscureText: true,
+          decoration: const InputDecoration(hintText: '请输入管理员密码'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    if (input == null) return;
+    if (input.trim() != effectivePwd) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('密码错误')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AdminBackendPage(initialServerUrl: serverUrl),
+      ),
+    );
   }
 
   Future<String> _askServerUrl() async {
@@ -1353,7 +1417,10 @@ class _HomePageState extends State<HomePage>
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(AppConstants.appName),
+            GestureDetector(
+              onTap: _onAppNameTap,
+              child: Text(AppConstants.appName),
+            ),
             const SizedBox(width: 8),
             GestureDetector(
               onTap: () async {
