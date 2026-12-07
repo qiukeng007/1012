@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'update_service.dart';
@@ -91,6 +92,18 @@ class UserStatusService {
   ///
   /// 只在首次登记时写一次；GET 失败或返回异常页时绝不覆盖服务器文件，
   /// 避免把别的用户记录整份冲掉。
+  static Future<String> _appVersionLabel() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final v = info.version.trim();
+      final b = info.buildNumber.trim();
+      if (v.isEmpty) return b.isEmpty ? '未知' : b;
+      return b.isEmpty ? v : '$v.$b';
+    } catch (_) {
+      return '未知';
+    }
+  }
+
   static Future<void> syncRegistry(String operator, String machineCode) async {
     final op = operator.trim();
     final code = _norm(machineCode);
@@ -121,7 +134,8 @@ class UserStatusService {
         await prefs.setString(_registeredKey, code);
         return;
       }
-      final entry = '$op|${machineCode.trim()}|1|启用';
+      final ver = await _appVersionLabel();
+      final entry = '$op|${machineCode.trim()}|1|$ver|启用';
       final head = body.trimRight();
       final content = '${head.isEmpty ? '' : '$head\r\n'}$entry\r\n';
       if (await _uploadText(content)) {
