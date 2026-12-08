@@ -25,8 +25,10 @@ import '../services/photo_queue_service.dart';
 import '../services/mode_service.dart';
 import '../services/usage_log_service.dart';
 import '../services/server_recovery_service.dart';
+import '../services/machine_code_service.dart';
 import '../models/keepalive_log.dart';
 import '../utils/constants.dart';
+import '../widgets/app_blocked_screen.dart';
 import 'settings_page.dart';
 import 'admin_backend_page.dart';
 import 'query_page.dart';
@@ -845,26 +847,15 @@ class _HomePageState extends State<HomePage>
     if (!mounted || st.enabled || _userBlockedDialogOpen) return;
 
     _userBlockedDialogOpen = true;
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: const Text('账号已停用'),
-          content: Text(
-            '操作员「$op」已被停用，无法继续使用本 APP。\n'
-            '${st.reason.isNotEmpty ? '原因：${st.reason}\n' : ''}\n'
-            '请联系管理员开通后再使用。',
-            style: const TextStyle(fontSize: 14),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => SystemNavigator.pop(),
-              child: const Text('退出'),
-            ),
-          ],
-        ),
+    String machineCode = '';
+    try {
+      machineCode = await MachineCodeService.instance.get();
+    } catch (_) {}
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AppBlockedScreen(machineCode: machineCode),
+        fullscreenDialog: true,
       ),
     );
     _userBlockedDialogOpen = false;
