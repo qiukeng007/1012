@@ -1399,16 +1399,16 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                   onPressed: () => _openStockHistory(firstData, r.barcode),
                   child: const Text('变动明细', style: TextStyle(fontSize: 10)),
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.45),
                     foregroundColor: AppConstants.primaryColor,
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(0, 26),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    // 方角造型
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     side: BorderSide(
-                        color: AppConstants.primaryColor.withValues(alpha: 0.5)),
+                        color: Colors.white.withValues(alpha: 0.8)),
                   ),
                 ),
               ),
@@ -2950,6 +2950,22 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
 
   // ==================== 补货对话框 ====================
 
+  /// 玻璃质感主按钮样式：半透明色 + 白色描边 + 柔和阴影。
+  ButtonStyle _glassButtonStyle(Color color) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: color.withValues(alpha: 0.78),
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: color.withValues(alpha: 0.35),
+      disabledForegroundColor: Colors.white70,
+      elevation: 2,
+      shadowColor: color.withValues(alpha: 0.35),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.55)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    );
+  }
+
   Widget _actionBtn(String label, IconData icon, Color color, VoidCallback onTap,
       {bool enabled = true}) {
     return SizedBox(
@@ -2958,9 +2974,16 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
         onPressed: enabled ? onTap : null,
         icon: Icon(icon, size: 16),
         label: Text(label, style: const TextStyle(fontSize: 12)),
-        style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusSm)),
-            padding: const EdgeInsets.symmetric(horizontal: 10)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color.withValues(alpha: 0.78),
+          foregroundColor: Colors.white,
+          elevation: 2,
+          shadowColor: color.withValues(alpha: 0.35),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.55)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
       ),
     );
   }
@@ -3225,14 +3248,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                                   UsageLogService.instance.reportScanUsage());
                             }
                           },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                            AppConstants.radiusSm),
-                      ),
-                    ),
+                    style: _glassButtonStyle(AppConstants.primaryColor),
                     child: BarcodeIcon(size: 22, color: Colors.white),
                   ),
                 ),
@@ -3247,14 +3263,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                 onPressed: (_querying || widget.verifying || _uploadingProductImage)
                     ? null
                     : () => _query(_barcodeController.text),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppConstants.primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppConstants.radiusSm),
-                  ),
-                ),
+                style: _glassButtonStyle(AppConstants.primaryColor),
                 child: _querying
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
