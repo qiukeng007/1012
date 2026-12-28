@@ -376,11 +376,16 @@ class _BatchLabelPrintPageState extends State<BatchLabelPrintPage> {
                         child: ElevatedButton(
                           onPressed: _busy ? null : _scan,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppConstants.primaryColor,
+                            backgroundColor:
+                                AppConstants.primaryColor.withValues(alpha: 0.82),
                             foregroundColor: Colors.white,
+                            elevation: 2,
+                            shadowColor:
+                                AppConstants.primaryColor.withValues(alpha: 0.35),
+                            side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.7)),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                  AppConstants.radiusSm),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                           ),
                           child:
