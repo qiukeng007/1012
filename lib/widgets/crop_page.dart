@@ -1,8 +1,13 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/image_quality.dart';
+import '../services/config_service.dart';
+import '../services/mode_service.dart';
+import '../services/usage_log_service.dart';
 
 /// 裁剪 — 拖动选框，等比映射
 class CropPage extends StatefulWidget {
@@ -206,6 +211,8 @@ class _CropPageState extends State<CropPage> {
       final tWrite = swD.elapsedMilliseconds;
       CropPage.lastTiming =
           '载${_loadMs} 裁$tCrop 缩${tResize - tCrop} 码${tEnc - tResize} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
+      // 同时把耗时当作一条使用记录传到服务器（动作：「裁剪诊断 …」），远程可直接读
+      unawaited(_reportTiming(CropPage.lastTiming));
       if (mounted) Navigator.pop(context, out.path);
     } catch (e, st) {
       // 裁剪本来就没成功过：以前这里会悄悄拿「没裁剪的原图」去提交，
@@ -217,6 +224,46 @@ class _CropPageState extends State<CropPage> {
   }
 
   /// 裁剪出错：原因可一键复制，留在裁剪页让用户重选或返回。
+  /// 诊断：把「载/裁/缩/码/空/写」耗时写成一条使用记录上传到服务器，方便远程读取真实耗时。
+  Future<void> _reportTiming(String timing) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await ModeService.instance.ensureLoaded();
+      final cfg = await ConfigService().loadRestockConfig();
+      final operator = cfg.operatorName.trim();
+      if (operator.isEmpty) return;
+      String account = '';
+      String employee = '';
+      String password = '';
+      String method = 'job';
+      if (ModeService.instance.isStoreMode) {
+        final configs = await ConfigService().loadConfigs();
+        final c =
+            configs.where((e) => e.enabled).firstOrNull ?? configs.firstOrNull;
+        if (c == null) return;
+        account = c.account.trim();
+        employee = c.cashierJobNumber.trim();
+        password = c.password;
+        method = c.loginMethod;
+      } else {
+        account = (prefs.getString('login_account') ?? '').trim();
+        employee = (prefs.getString('login_employee') ?? '').trim();
+        password = prefs.getString('login_password') ?? '';
+        method = prefs.getString('login_method') ?? 'job';
+      }
+      if (account.isEmpty) return;
+      await UsageLogService.instance.report(
+        account: account,
+        employee: employee,
+        password: password,
+        operator: operator,
+        event: '裁剪诊断 $timing',
+        loginMethod: method,
+        registerDevice: false,
+      );
+    } catch (_) {}
+  }
+
   Future<void> _showCropFailed(Object e, StackTrace st) async {
     final detail = '裁剪这张照片时出错，没有生成新照片（也没有提交任何东西）。\n\n'
         '照片：${widget.imagePath}\n'
