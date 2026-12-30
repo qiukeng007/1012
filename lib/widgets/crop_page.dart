@@ -351,22 +351,22 @@ class _CropPageState extends State<CropPage> {
       picture.dispose();
       final tCanvas = swD.elapsedMilliseconds;
       final rgbaData = await cropped.toByteData(format: ui.ImageByteFormat.rawRgba);
-      cropped.dispose();
-      if (rgbaData == null) throw StateError('裁剪图片生成失败');
+      if (rgbaData == null) {
+        cropped.dispose();
+        throw StateError('裁剪图片生成失败');
+      }
       final rgba = rgbaData.buffer
           .asUint8List(rgbaData.offsetInBytes, rgbaData.lengthInBytes);
       final tRead = swD.elapsedMilliseconds;
-      Uint8List jpg = encodeJpegFast(rgba, outSize, outSize, quality: 85);
-      // 超过 512KB（入队压缩阈值）→ 当场降质重编，保证后面入队时不用再压（不用再解码）
-      if (jpg.length >= 512 * 1024) {
-        for (final q in const [75, 65, 55, 45]) {
-          jpg = encodeJpegFast(rgba, outSize, outSize, quality: q);
-          if (jpg.length < 512 * 1024) break;
-        }
-      }
-      final tEnc = swD.elapsedMilliseconds;
+      // 原生 PNG 编码（快）；JPEG 编码（2 秒）留给后台照片队列在 isolate 里做，点确认立即返回
+      final pngData = await cropped.toByteData(format: ui.ImageByteFormat.png);
+      cropped.dispose();
+      if (pngData == null) throw StateError('裁剪图片生成失败');
+      final png = Uint8List.fromList(pngData.buffer
+          .asUint8List(pngData.offsetInBytes, pngData.lengthInBytes));
+      final tPng = swD.elapsedMilliseconds;
       final blank = blankRgbaReason(rgba, outSize, outSize,
-          label: '裁剪后的照片', byteSize: jpg.length);
+          label: '裁剪后的照片', byteSize: png.length);
       final tBlank = swD.elapsedMilliseconds;
       if (blank != null) {
         final useAnyway = mounted ? await _showBlankDialog(blank) : false;
@@ -376,11 +376,11 @@ class _CropPageState extends State<CropPage> {
         }
       }
       final out = File(
-          '${Directory.systemTemp.path}/crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await out.writeAsBytes(jpg);
+          '${Directory.systemTemp.path}/crop_${DateTime.now().millisecondsSinceEpoch}.png');
+      await out.writeAsBytes(png);
       final tWrite = swD.elapsedMilliseconds;
       CropPage.lastTiming =
-          '载${_loadMs} 画$tCanvas 读${tRead - tCanvas} 码${tEnc - tRead} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
+          '载${_loadMs} 画$tCanvas 读${tRead - tCanvas} 图${tPng - tRead} 空${tBlank - tPng} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
       unawaited(_reportTiming(CropPage.lastTiming));
       if (mounted) Navigator.pop(context, out.path);
     } catch (e, st) {

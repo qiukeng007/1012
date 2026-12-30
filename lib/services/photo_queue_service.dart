@@ -17,6 +17,7 @@ import 'foreground_service.dart';
 import 'keepalive_logger.dart';
 import 'product_image_cache.dart';
 import 'query_service.dart';
+import '../utils/fast_jpeg.dart';
 
 /// 照片本身是空白的（整张纯色/无法解析）：直接拒绝入队，
 /// 避免把银豹里原本正常的商品照片覆盖成空白。detail 为可复制的中文取证说明。
@@ -25,6 +26,23 @@ class PhotoBlankException implements Exception {
   PhotoBlankException(this.detail);
   @override
   String toString() => detail;
+}
+
+/// 是不是 PNG（iOS 裁剪页原生编码出来的就是 PNG）。
+bool _looksPng(List<int> b) =>
+    b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47;
+
+/// 后台 isolate：把 PNG 转成标准 JPEG（供上传）。返回 [jpgBytes, error]。
+List<Object?> _transcodePngToJpegIsolate(Uint8List png) {
+  try {
+    final im = img.decodeImage(png);
+    if (im == null) return <Object?>[null, '图片解码失败'];
+    final rgba = Uint8List.fromList(im.getBytes(format: img.Format.rgba));
+    final jpg = encodeJpegFast(rgba, im.width, im.height, quality: 85);
+    return <Object?>[Uint8List.fromList(jpg), null];
+  } catch (e) {
+    return <Object?>[null, '$e'];
+  }
 }
 
 /// 照片任务来源
@@ -312,7 +330,11 @@ class PhotoQueueService {
         '${now.millisecondsSinceEpoch}_${(_seq++).toString().padLeft(3, '0')}';
     String? fileName;
     if (imageBytes != null) {
-      final compressed = compressForUpload(Uint8List.fromList(imageBytes));
+      // PNG（iOS 原生编码的裁剪图）：不在这里压缩（Dart 解码+编码在 iPhone 上要几秒），
+      // 原样入队，等后台队列处理时再用 isolate 转成 JPEG。
+      final compressed = _looksPng(imageBytes)
+          ? Uint8List.fromList(imageBytes)
+          : compressForUpload(Uint8List.fromList(imageBytes));
       fileName = '$id.jpg';
       final file =
           File('${(await _imgDir()).path}${Platform.pathSeparator}$fileName');
@@ -847,6 +869,19 @@ class PhotoQueueService {
       if (bytes == null) resolveErr = '原图下载失败';
     } else {
       resolveErr = '缺少图片来源';
+    }
+
+    // iOS 裁剪图是 PNG（原生编码，快）：在这里转成 JPEG 再上传（放后台 isolate，不占界面）
+    if (bytes != null && _looksPng(bytes)) {
+      final conv = await compute(
+          _transcodePngToJpegIsolate, Uint8List.fromList(bytes));
+      final jpgBytes = conv[0] as Uint8List?;
+      if (jpgBytes == null) {
+        resolveErr = '照片转换失败：${conv[1]}';
+        bytes = null;
+      } else {
+        bytes = jpgBytes;
+      }
     }
 
     final storeResults = List<PhotoStoreResult>.from(job.results);
