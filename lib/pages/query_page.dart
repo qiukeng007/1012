@@ -6857,6 +6857,24 @@ class _GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppConstants.radiusMd + 2);
+    // iOS：玻璃磨砂（BackdropFilter）在 iPhone 上渲染开销很大，改用旧版普通白卡片。
+    // 安卓保持玻璃质感。
+    if (Platform.isIOS) {
+      return Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1A4B8C).withValues(alpha: 0.10),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: child,
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
