@@ -15,6 +15,7 @@ import '../models/restock_prefill_data.dart';
 import '../services/login_service.dart';
 import '../services/product_image_cache.dart';
 import '../services/photo_queue_service.dart';
+import '../services/modify_queue_service.dart';
 import '../services/config_service.dart';
 import '../services/mode_service.dart';
 import '../services/query_service.dart';
@@ -229,6 +230,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
   void initState() {
     super.initState();
     _photoQueueSub = PhotoQueueService.instance.events.listen(_onPhotoQueueEvent);
+    ModifyQueueService.instance.attach(widget.queryService);
     widget.imageUpdateNotifier?.addListener(_handleRestockImageUpdate);
     widget.supplierUpdateNotifier?.addListener(_handleRestockSupplierUpdate);
     RestockLogService.instance.revision.addListener(_onRestockLogChanged);
@@ -2236,7 +2238,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                     // 删除照片：圆形按钮，放在保存按钮上面
                     Positioned(
                       right: 16,
-                      bottom: 148,
+                      bottom: 28,
                       child: Tooltip(
                         message: '删除照片',
                         child: Material(
@@ -2356,7 +2358,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                       ),
                     Positioned(
                       right: 16,
-                      bottom: 28,
+                      bottom: 148,
                       child: AnimatedOpacity(
                         opacity: showChangeBtn ? 1 : 0,
                         duration: const Duration(milliseconds: 250),
@@ -2382,7 +2384,7 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
                     if (!showChangeBtn)
                       Positioned(
                         right: 16,
-                        bottom: 28,
+                        bottom: 148,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
                           onTap: () {
@@ -3180,7 +3182,8 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
       widget.onNavigateToRestock!(RestockPrefillData(
         barcode: barcode,
         storeStocks: storeStocks,
-        supplier: firstData?.supplier ?? '',
+        // 用本地改过的供货商（_supplierOverrides），否则刚改完就补货还是显示旧供货商
+        supplier: _supplierOverrides[barcode] ?? firstData?.supplier ?? '',
         productName: (firstData?.name ?? '').replaceAll('&', ''),
         specification: firstData?.specification ?? '',
         buyPrice: firstData?.buyPrice,
@@ -3968,70 +3971,21 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
       _showBanner('未勾选任何门店，无法同步供货商', isError: true);
       return;
     }
-    // 不遮全屏：仅禁用扫码与补货，打印标签等操作保持可用
-    if (!mounted) return;
-    setState(() => _syncingProductData = true);
-    _showBanner('正在同步供货商…', sticky: true);
-    final errors = <String>[];
-    var syncedCount = 0;
-    final notLogged = <String>[];
+    // 队列方式：本地立即生效、立即返回，不用等网络；后台自动同步到银豹各门店（失败重试）
     try {
-      for (final store in targetStores) {
-        try {
-          final err = await widget.queryService.updateProductSupplier(
-            store,
-            barcode,
-            newSupplier,
-            productUid: data.uid?.toString(),
-          );
-          if (err == null) {
-            syncedCount++;
-          } else if (err != '未登录') {
-            errors.add('${store.name}：$err');
-          }
-        } catch (e) {
-          errors.add('${store.name}：$e');
-        }
-      }
-      if (!mounted) return;
-      setState(() => _supplierOverrides[barcode] = newSupplier);
-      if (errors.isEmpty) {
-        if (syncedCount == 0) {
-          _showBanner('勾选的门店都没有登录，无法同步', isError: true);
-          return;
-        }
-        // 操作记录描述（失败不阻断，静默忽略）
-        final descErrors = <String>[];
-        for (final store in targetStores) {
-          try {
-            final err = await widget.queryService.updateProductOperationNote(
-              store,
-              barcode,
-              opName,
-              '更新供货商$newSupplier（原供货商$current）',
-              productUid: data.uid?.toString(),
-              matchLabel: '更新供货商',
-            );
-            if (err != null && err != '未登录') {
-              descErrors.add('${store.name}：$err');
-            }
-          } catch (e) {
-            descErrors.add('${store.name}：$e');
-          }
-        }
-        _showBanner(descErrors.isEmpty
-            ? '供货商已更新为「$newSupplier」✓（$syncedCount 个门店）'
-            : '供货商已更新为「$newSupplier」，描述未写入：${descErrors.join('；')}',
-            isError: descErrors.isNotEmpty);
-      } else {
-        final notLoggedText =
-            notLogged.isEmpty ? '' : '（未登录：${notLogged.join('、')}）';
-        _showBanner('部分同步失败：${errors.join('；')}$notLoggedText',
-            isError: true);
-      }
-    } finally {
-      if (mounted) setState(() => _syncingProductData = false);
-    }
+      await ModifyQueueService.instance.enqueue(
+        type: 'supplier',
+        barcode: barcode,
+        productUid: data.uid?.toString(),
+        newValue: newSupplier,
+        oldValue: current,
+        opName: opName,
+        stores: targetStores,
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _supplierOverrides[barcode] = newSupplier);
+    _showBanner('供货商已改为「$newSupplier」，后台同步中…');
   }
 
   /// 双击商品名称：弹出编辑框，确定后同步到勾选门店
