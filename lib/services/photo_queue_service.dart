@@ -270,6 +270,8 @@ class PhotoQueueService {
     /// 提供且有门店ID时优先走官方 SyncUpdateProductToStores 同步
     StoreConfig? sourceStore,
     required List<StoreConfig> stores,
+    /// 调用方已经做过空白校验（比如裁剪页刚用像素算过），就不用再 Dart 解码一次了
+    bool preValidated = false,
   }) async {
     if (stores.isEmpty) {
       throw StateError('没有可同步的有效门店');
@@ -281,7 +283,7 @@ class PhotoQueueService {
     }
     // 先自检：空白照片不入队（否则会把银豹里的商品照片覆盖成空白）
     // 直接在主 isolate 做：和 1.0.24 早期一样，iOS 上比起 isolate 快得多
-    if (imageBytes != null) {
+    if (imageBytes != null && !preValidated) {
       final blank =
           ImageQuality.blankReason(imageBytes, label: '要提交的照片', strict: false);
       if (blank != null) throw PhotoBlankException(blank);
@@ -332,6 +334,7 @@ class PhotoQueueService {
       sourceUrl: sourceUrl,
       sourceStore: sourceStore,
       stores: List.of(stores),
+      validated: preValidated,
     );
     await _saveQueueJob(job);
     await refreshCount();
@@ -829,11 +832,14 @@ class PhotoQueueService {
         resolveErr = '本地图片文件缺失';
       } else {
         // 兜底：老版本可能已经把空白图排进队列，真正提交前再查一次
-        final blank =
-            ImageQuality.blankReason(bytes, label: '待提交照片', strict: false);
-        if (blank != null) {
-          bytes = null;
-          resolveErr = blank;
+        // 裁剪页已经校验过的图不再重复解码（iPhone 上 img.decodeImage 800x800 要几秒）
+        if (!job.validated) {
+          final blank =
+              ImageQuality.blankReason(bytes, label: '待提交照片', strict: false);
+          if (blank != null) {
+            bytes = null;
+            resolveErr = blank;
+          }
         }
       }
     } else if (job.sourceUrl != null) {
@@ -1257,6 +1263,9 @@ class PhotoJob {
   /// 上一次尝试失败的原因（重试成功/最终成功也会留着，方便查「为什么重试过」）
   String? lastError;
 
+  /// 这张图入队前已经做过空白校验（跳过队列里的重复 Dart 解码，iPhone 上解码很慢）
+  final bool validated;
+
   PhotoJob({
     required this.id,
     required this.type,
@@ -1280,6 +1289,7 @@ class PhotoJob {
     this.finishedAt,
     this.totalMs,
     this.lastError,
+    this.validated = false,
   });
 
   /// 真正干活的时间 = 最后一次尝试各门店耗时之和。
@@ -1360,6 +1370,7 @@ class PhotoJob {
         'finishedAt': finishedAt,
         'totalMs': totalMs,
         'lastError': lastError,
+        'validated': validated,
       };
 
   factory PhotoJob.fromJson(Map<String, dynamic> json) => PhotoJob(
@@ -1398,5 +1409,6 @@ class PhotoJob {
         finishedAt: json['finishedAt'] as String?,
         totalMs: (json['totalMs'] as num?)?.toInt(),
         lastError: json['lastError'] as String?,
+        validated: json['validated'] as bool? ?? false,
       );
 }

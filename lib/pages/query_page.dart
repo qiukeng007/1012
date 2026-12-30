@@ -2004,6 +2004,8 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
         opName: opName,
         writeDesc: true,
         stores: stores,
+        // 裁剪页已经对像素做过空白检查（iOS 上用 RGBA 直接算的），这里不用再 Dart 解码一次
+        preValidated: true,
       );
       _queueWatchBarcode = code;
       _queueWatchUid = data.uid?.toString();

@@ -1,8 +1,12 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
+import '../utils/fast_jpeg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/image_quality.dart';
 import '../services/config_service.dart';
@@ -30,6 +34,10 @@ class _CropPageState extends State<CropPage> {
   String? _failReason;
   /// 旋转后显示的是新写出来的临时文件（裁剪计算仍按 _src，保持一致）
   String? _displayPath;
+  /// iOS：原生解码得到的当前图（旋转后被替换）
+  ui.Image? _uiSrc;
+  /// iOS：旋转后的预览 PNG（没旋转时为空 → 显示原图）
+  Uint8List? _displayBytes;
   int _loadMs = 0;
   bool _rotating = false;
 
@@ -39,7 +47,83 @@ class _CropPageState extends State<CropPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _uiSrc?.dispose();
+    super.dispose();
+  }
+
+  /// iOS：用 Flutter 原生图像引擎解码（快）。Dart 的 img.decodeImage 在 iPhone 上实测 9.5 秒！
+  Future<void> _loadIos() async {
+    final swL = Stopwatch()..start();
+    String? failReason;
+    try {
+      final bytes = await File(widget.imagePath).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      _uiSrc = frame.image;
+    } catch (e) {
+      failReason = '解码时出错：$e';
+    }
+    _loadMs = swL.elapsedMilliseconds;
+    _failReason = failReason;
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  /// iOS：原生画布旋转 90°（不走 Dart copyRotate/encodeJpg，那俩在 iPhone 上很慢）。
+  Future<void> _rotateIos(int dir) async {
+    final cur = _uiSrc;
+    if (_busy || _rotating || cur == null) return;
+    setState(() => _rotating = true);
+    try {
+      final rad = dir * 90 * math.pi / 180;
+      final outW = dir.isOdd ? cur.height : cur.width;
+      final outH = dir.isOdd ? cur.width : cur.height;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.translate(outW / 2, outH / 2);
+      canvas.rotate(rad);
+      canvas.drawImage(cur, Offset(-cur.width / 2, -cur.height / 2),
+          Paint()..filterQuality = FilterQuality.high);
+      final picture = recorder.endRecording();
+      final rotated = await picture.toImage(outW, outH);
+      picture.dispose();
+      final data = await rotated.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw StateError('旋转图片编码失败');
+      final png = Uint8List.fromList(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+      if (!mounted) {
+        rotated.dispose();
+        return;
+      }
+      final old = _uiSrc;
+      setState(() {
+        _uiSrc = rotated;
+        _displayBytes = png;
+        _scale = 1.0;
+        _baseScale = 1.0;
+        _cropX = -1;
+        _cropY = -1;
+      });
+      old?.dispose();
+    } catch (e) {
+      if (mounted) await _showRotateFailed(e);
+    } finally {
+      if (mounted) setState(() => _rotating = false);
+    }
+  }
+
+  bool get _hasImg => Platform.isIOS ? _uiSrc != null : _src != null;
+  int get _curW => Platform.isIOS ? (_uiSrc?.width ?? 0) : (_src?.width ?? 0);
+  int get _curH => Platform.isIOS ? (_uiSrc?.height ?? 0) : (_src?.height ?? 0);
+
+
   Future<void> _load() async {
+    if (Platform.isIOS) {
+      await _loadIos();
+      return;
+    }
     final swL = Stopwatch()..start();
     img.Image? decoded;
     List<int> bytes = const [];
@@ -98,6 +182,10 @@ class _CropPageState extends State<CropPage> {
   /// 旋转 90°：[dir] = 1 右转、-1 左转。
   /// 直接把像素转过去（而不是只转显示），这样裁剪框的坐标换算完全不用改。
   Future<void> _rotate(int dir) async {
+    if (Platform.isIOS) {
+      await _rotateIos(dir);
+      return;
+    }
     if (_busy || _rotating || _src == null) return;
     setState(() => _rotating = true);
     try {
@@ -160,8 +248,8 @@ class _CropPageState extends State<CropPage> {
   double get _topPad => MediaQuery.of(context).padding.top + kToolbarHeight;
 
   Rect _computeImgRect(double bw, double bh) {
-    if (_src == null) return Rect.zero;
-    final a = _src!.width / _src!.height;
+    if (_curW <= 0 || _curH <= 0) return Rect.zero;
+    final a = _curW / _curH;
     final va = bw / bh.clamp(1, double.infinity);
     double iw, ih;
     if (a > va) { iw = bw; ih = iw / a; }
@@ -170,6 +258,10 @@ class _CropPageState extends State<CropPage> {
   }
 
   Future<void> _done() async {
+    if (Platform.isIOS) {
+      await _doneIos();
+      return;
+    }
     if (_busy || _src == null) return;
     setState(() => _busy = true);
     try {
@@ -224,6 +316,80 @@ class _CropPageState extends State<CropPage> {
   }
 
   /// 裁剪出错：原因可一键复制，留在裁剪页让用户重选或返回。
+  /// iOS 确认：原生画布裁剪 → 原生读回像素 → 自研快速 JPEG 编码（不走 package:image）。
+  Future<void> _doneIos() async {
+    if (_busy || _uiSrc == null) return;
+    setState(() => _busy = true);
+    try {
+      final bw = MediaQuery.of(context).size.width;
+      final bh = MediaQuery.of(context).size.height - _topPad;
+      final ir = _computeImgRect(bw, bh);
+      final src = _uiSrc!;
+      final scaledW = ir.width * _scale;
+      final scaledH = ir.height * _scale;
+      final scaledLeft = ir.left - (scaledW - ir.width) / 2;
+      final scaledTop = ir.top - (scaledH - ir.height) / 2;
+      final sx = ((_cropX - scaledLeft) / scaledW * src.width)
+          .round()
+          .clamp(0, src.width - 1);
+      final sy = ((_cropY - scaledTop) / scaledH * src.height)
+          .round()
+          .clamp(0, src.height - 1);
+      final sw = (_cropW / scaledW * src.width).round().clamp(1, src.width - sx);
+      final sh =
+          (_cropW / scaledH * src.height).round().clamp(1, src.height - sy);
+      final swD = Stopwatch()..start();
+      const outSize = 800;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final paint = Paint()..filterQuality = FilterQuality.high;
+      canvas.scale(outSize / sw, outSize / sh);
+      canvas.translate(-sx.toDouble(), -sy.toDouble());
+      canvas.drawImage(src, Offset.zero, paint);
+      final picture = recorder.endRecording();
+      final cropped = await picture.toImage(outSize, outSize);
+      picture.dispose();
+      final tCanvas = swD.elapsedMilliseconds;
+      final rgbaData = await cropped.toByteData(format: ui.ImageByteFormat.rawRgba);
+      cropped.dispose();
+      if (rgbaData == null) throw StateError('裁剪图片生成失败');
+      final rgba = rgbaData.buffer
+          .asUint8List(rgbaData.offsetInBytes, rgbaData.lengthInBytes);
+      final tRead = swD.elapsedMilliseconds;
+      Uint8List jpg = encodeJpegFast(rgba, outSize, outSize, quality: 85);
+      // 超过 512KB（入队压缩阈值）→ 当场降质重编，保证后面入队时不用再压（不用再解码）
+      if (jpg.length >= 512 * 1024) {
+        for (final q in const [75, 65, 55, 45]) {
+          jpg = encodeJpegFast(rgba, outSize, outSize, quality: q);
+          if (jpg.length < 512 * 1024) break;
+        }
+      }
+      final tEnc = swD.elapsedMilliseconds;
+      final blank = blankRgbaReason(rgba, outSize, outSize,
+          label: '裁剪后的照片', byteSize: jpg.length);
+      final tBlank = swD.elapsedMilliseconds;
+      if (blank != null) {
+        final useAnyway = mounted ? await _showBlankDialog(blank) : false;
+        if (!useAnyway) {
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+      }
+      final out = File(
+          '${Directory.systemTemp.path}/crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await out.writeAsBytes(jpg);
+      final tWrite = swD.elapsedMilliseconds;
+      CropPage.lastTiming =
+          '载${_loadMs} 画$tCanvas 读${tRead - tCanvas} 码${tEnc - tRead} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
+      unawaited(_reportTiming(CropPage.lastTiming));
+      if (mounted) Navigator.pop(context, out.path);
+    } catch (e, st) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await _showCropFailed(e, st);
+    }
+  }
+
   /// 诊断：把「载/裁/缩/码/空/写」耗时写成一条使用记录上传到服务器，方便远程读取真实耗时。
   Future<void> _reportTiming(String timing) async {
     try {
@@ -269,7 +435,7 @@ class _CropPageState extends State<CropPage> {
         '照片：${widget.imagePath}\n'
         '裁剪框：x=${_cropX.toStringAsFixed(0)} y=${_cropY.toStringAsFixed(0)} '
         '边长=${_cropW.toStringAsFixed(0)} 缩放=${_scale.toStringAsFixed(2)}\n'
-        '原图尺寸：${_src == null ? '未加载' : '${_src!.width}x${_src!.height}'}\n'
+        '原图尺寸：${_curW <= 0 ? '未加载' : '${_curW}x${_curH}'}\n'
         '错误：$e\n'
         '位置：${st.toString().split('\n').take(3).join(' | ')}\n\n'
         '可以先返回，重新拍一张或换一张相册里的图片再试。';
@@ -346,7 +512,7 @@ class _CropPageState extends State<CropPage> {
         actions: [
           IconButton(
             tooltip: '向左转 90°',
-            onPressed: (_busy || _rotating || !_loaded || _src == null)
+            onPressed: (_busy || _rotating || !_loaded || !_hasImg)
                 ? null
                 : () => _rotate(-1),
             icon: const Icon(Icons.rotate_left),
@@ -354,7 +520,7 @@ class _CropPageState extends State<CropPage> {
           ),
           IconButton(
             tooltip: '向右转 90°',
-            onPressed: (_busy || _rotating || !_loaded || _src == null)
+            onPressed: (_busy || _rotating || !_loaded || !_hasImg)
                 ? null
                 : () => _rotate(1),
             icon: const Icon(Icons.rotate_right),
@@ -369,7 +535,7 @@ class _CropPageState extends State<CropPage> {
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator(color: Colors.white))
-          : (_src == null
+          : (!_hasImg
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -408,10 +574,16 @@ class _CropPageState extends State<CropPage> {
                     Transform.scale(
                       scale: _scale,
                       alignment: Alignment.center,
-                      child: Image.file(File(_displayPath ?? widget.imagePath),
-                          fit: BoxFit.contain,
-                          width: c.maxWidth,
-                          height: c.maxHeight),
+                      child: _displayBytes != null
+                          ? Image.memory(_displayBytes!,
+                              fit: BoxFit.contain,
+                              width: c.maxWidth,
+                              height: c.maxHeight,
+                              gaplessPlayback: true)
+                          : Image.file(File(_displayPath ?? widget.imagePath),
+                              fit: BoxFit.contain,
+                              width: c.maxWidth,
+                              height: c.maxHeight),
                     ),
                     CustomPaint(
                       size: Size(c.maxWidth, c.maxHeight),

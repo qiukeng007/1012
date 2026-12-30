@@ -708,6 +708,8 @@ class _ReplenishFormState extends State<_ReplenishForm>
               opName: widget.service.operatorName.trim(),
               writeDesc: true,
               stores: stores,
+              // 用户刚裁剪的照片：裁剪页已经做过空白校验，不用再 Dart 解码一次
+              preValidated: true,
             );
             syncMsgs.add('照片已加入队列，自动同步${stores.length}个门店');
           } on PhotoBlankException catch (e) {
