@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import '../utils/fast_jpeg.dart';
+import '../utils/native_jpeg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/image_quality.dart';
 import '../services/config_service.dart';
@@ -55,6 +56,8 @@ class _CropPageState extends State<CropPage> {
 
   /// iOS：用 Flutter 原生图像引擎解码（快）。Dart 的 img.decodeImage 在 iPhone 上实测 9.5 秒！
   Future<void> _loadIos() async {
+    // 提前预热系统 WebKit 编码器（到点确认时已就绪）
+    NativeJpegEncoder.warmUp();
     final swL = Stopwatch()..start();
     String? failReason;
     try {
@@ -351,17 +354,30 @@ class _CropPageState extends State<CropPage> {
       picture.dispose();
       final tCanvas = swD.elapsedMilliseconds;
       final rgbaData = await cropped.toByteData(format: ui.ImageByteFormat.rawRgba);
-      cropped.dispose();
-      if (rgbaData == null) throw StateError('裁剪图片生成失败');
+      if (rgbaData == null) {
+        cropped.dispose();
+        throw StateError('裁剪图片生成失败');
+      }
       final rgba = rgbaData.buffer
           .asUint8List(rgbaData.offsetInBytes, rgbaData.lengthInBytes);
       final tRead = swD.elapsedMilliseconds;
-      Uint8List jpg = encodeJpegFast(rgba, outSize, outSize, quality: 85);
-      // 超过 512KB（入队压缩阈值）→ 当场降质重编，保证后面入队时不用再压（不用再解码）
-      if (jpg.length >= 512 * 1024) {
-        for (final q in const [75, 65, 55, 45]) {
-          jpg = encodeJpegFast(rgba, outSize, outSize, quality: q);
-          if (jpg.length < 512 * 1024) break;
+      // 先试系统 WebKit 原生 JPEG 编码（快）；拿不到就退回 Dart 编码器（约 2 秒）
+      final nativeJpg = await NativeJpegEncoder.encode(cropped, quality: 0.85);
+      cropped.dispose();
+      Uint8List jpg;
+      String encKind;
+      if (nativeJpg != null && nativeJpg.length > 1000) {
+        jpg = nativeJpg;
+        encKind = 'N';
+      } else {
+        encKind = 'D';
+        jpg = encodeJpegFast(rgba, outSize, outSize, quality: 85);
+        // 超过 512KB（入队压缩阈值）→ 当场降质重编，保证后面入队时不用再压（不用再解码）
+        if (jpg.length >= 512 * 1024) {
+          for (final q in const [75, 65, 55, 45]) {
+            jpg = encodeJpegFast(rgba, outSize, outSize, quality: q);
+            if (jpg.length < 512 * 1024) break;
+          }
         }
       }
       final tEnc = swD.elapsedMilliseconds;
@@ -380,7 +396,7 @@ class _CropPageState extends State<CropPage> {
       await out.writeAsBytes(jpg);
       final tWrite = swD.elapsedMilliseconds;
       CropPage.lastTiming =
-          '载${_loadMs} 画$tCanvas 读${tRead - tCanvas} 码${tEnc - tRead} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
+          '载${_loadMs} 画$tCanvas 读${tRead - tCanvas} 码$encKind${tEnc - tRead} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
       unawaited(_reportTiming(CropPage.lastTiming));
       if (mounted) Navigator.pop(context, out.path);
     } catch (e, st) {
