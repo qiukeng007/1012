@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -7,6 +6,8 @@ import '../utils/image_quality.dart';
 
 /// 裁剪 — 拖动选框，等比映射
 class CropPage extends StatefulWidget {
+  /// 诊断用：上一次加载+确认各步耗时（毫秒），给换图后顶部提示显示
+  static String lastTiming = '';
   final String imagePath;
   const CropPage({super.key, required this.imagePath});
   @override
@@ -24,8 +25,7 @@ class _CropPageState extends State<CropPage> {
   String? _failReason;
   /// 旋转后显示的是新写出来的临时文件（裁剪计算仍按 _src，保持一致）
   String? _displayPath;
-  /// 滑杆拖动的预览角度（松手后会烘焙进 _src 并归零）
-  double _previewAngle = 0;
+  int _loadMs = 0;
   bool _rotating = false;
 
   @override
@@ -35,6 +35,7 @@ class _CropPageState extends State<CropPage> {
   }
 
   Future<void> _load() async {
+    final swL = Stopwatch()..start();
     img.Image? decoded;
     List<int> bytes = const [];
     String? failReason;
@@ -55,6 +56,7 @@ class _CropPageState extends State<CropPage> {
       }
     }
     _src = decoded;
+    _loadMs = swL.elapsedMilliseconds;
     _failReason = failReason;
     if (mounted) setState(() => _loaded = true);
   }
@@ -88,16 +90,13 @@ class _CropPageState extends State<CropPage> {
     if (back == true && mounted) Navigator.pop(context);
   }
 
-  /// 按任意角度旋转并烘焙进 _src（裁剪框坐标换算因此无需改动）。
-  Future<void> _rotateBy(double degrees) async {
+  /// 旋转 90°：[dir] = 1 右转、-1 左转。
+  /// 直接把像素转过去（而不是只转显示），这样裁剪框的坐标换算完全不用改。
+  Future<void> _rotate(int dir) async {
     if (_busy || _rotating || _src == null) return;
-    if (degrees.abs() < 0.01) {
-      if (mounted) setState(() => _previewAngle = 0);
-      return;
-    }
     setState(() => _rotating = true);
     try {
-      final rotated = img.copyRotate(_src!, degrees);
+      final rotated = img.copyRotate(_src!, dir * 90);
       final jpg = img.encodeJpg(rotated, quality: 92);
       final out = File(
           '${Directory.systemTemp.path}/rot_${DateTime.now().millisecondsSinceEpoch}.jpg');
@@ -107,7 +106,6 @@ class _CropPageState extends State<CropPage> {
       setState(() {
         _src = rotated;
         _displayPath = out.path;
-        _previewAngle = 0;
         // 旋转后尺寸变了：缩放复位、裁剪框重新居中
         _scale = 1.0;
         _baseScale = 1.0;
@@ -183,14 +181,19 @@ class _CropPageState extends State<CropPage> {
       final sw = (_cropW / scaledW * _src!.width).round().clamp(1, _src!.width - sx);
       final sh = (_cropW / scaledH * _src!.height).round().clamp(1, _src!.height - sy);
 
+      final swD = Stopwatch()..start();
       final cropped = img.copyCrop(_src!, sx, sy, sw, sh);
+      final tCrop = swD.elapsedMilliseconds;
       final resized = img.copyResize(cropped, width: 800, height: 800);
+      final tResize = swD.elapsedMilliseconds;
       final jpg = img.encodeJpg(resized, quality: 85);
+      final tEnc = swD.elapsedMilliseconds;
       // 空白照片就地拦下：这种图提交上去，会把银豹里原本正常的商品照片覆盖成空白。
       // 注意：这里直接判断内存里的图，不再解码刚编码出来的 JPEG
       // （个别机型上重新解码自己的 JPEG 会失败，导致误报「无法解析」）。
       final blank = ImageQuality.blankImageReason(resized,
           label: '裁剪后的照片', byteSize: jpg.length);
+      final tBlank = swD.elapsedMilliseconds;
       if (blank != null) {
         final useAnyway = mounted ? await _showBlankDialog(blank) : false;
         if (!useAnyway) {
@@ -200,6 +203,9 @@ class _CropPageState extends State<CropPage> {
       }
       final out = File('${Directory.systemTemp.path}/crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
       await out.writeAsBytes(jpg);
+      final tWrite = swD.elapsedMilliseconds;
+      CropPage.lastTiming =
+          '载${_loadMs} 裁$tCrop 缩${tResize - tCrop} 码${tEnc - tResize} 空${tBlank - tEnc} 写${tWrite - tBlank} 共${_loadMs + tWrite}ms';
       if (mounted) Navigator.pop(context, out.path);
     } catch (e, st) {
       // 裁剪本来就没成功过：以前这里会悄悄拿「没裁剪的原图」去提交，
@@ -295,7 +301,7 @@ class _CropPageState extends State<CropPage> {
             tooltip: '向左转 90°',
             onPressed: (_busy || _rotating || !_loaded || _src == null)
                 ? null
-                : () => _rotateBy(-90),
+                : () => _rotate(-1),
             icon: const Icon(Icons.rotate_left),
             color: Colors.white,
           ),
@@ -303,7 +309,7 @@ class _CropPageState extends State<CropPage> {
             tooltip: '向右转 90°',
             onPressed: (_busy || _rotating || !_loaded || _src == null)
                 ? null
-                : () => _rotateBy(90),
+                : () => _rotate(1),
             icon: const Icon(Icons.rotate_right),
             color: Colors.white,
           ),
@@ -355,62 +361,14 @@ class _CropPageState extends State<CropPage> {
                     Transform.scale(
                       scale: _scale,
                       alignment: Alignment.center,
-                      child: Transform.rotate(
-                        angle: _previewAngle * math.pi / 180,
                       child: Image.file(File(_displayPath ?? widget.imagePath),
                           fit: BoxFit.contain,
                           width: c.maxWidth,
                           height: c.maxHeight),
-                      ),
                     ),
                     CustomPaint(
                       size: Size(c.maxWidth, c.maxHeight),
                       painter: _Mask(Rect.fromLTWH(_cropX, _cropY, _cropW, _cropW)),
-                    ),
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.rotate_right,
-                                color: Colors.white70, size: 18),
-                            Expanded(
-                              child: Slider(
-                                min: -180,
-                                max: 180,
-                                divisions: 360,
-                                value: _previewAngle,
-                                activeColor: Colors.white,
-                                inactiveColor: Colors.white24,
-                                label: '${_previewAngle.round()}°',
-                                onChanged: (_busy || _rotating)
-                                    ? null
-                                    : (v) => setState(() => _previewAngle = v),
-                                onChangeEnd: (_busy || _rotating)
-                                    ? null
-                                    : (v) => _rotateBy(v),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 40,
-                              child: Text(
-                                '${_previewAngle.round()}°',
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 12),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                     if (_busy || _rotating)
                       const Center(

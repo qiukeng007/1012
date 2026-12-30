@@ -28,6 +28,7 @@ import '../utils/image_quality.dart';
 import 'stock_history_page.dart';
 import '../models/query_log.dart';
 import '../widgets/barcode_icon.dart';
+import '../widgets/crop_page.dart';
 import '../widgets/photo_pick_flow.dart';
 import '../services/recent_photos_service.dart';
 import '../widgets/category_glyph.dart';
@@ -2009,7 +2010,9 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
       if (mounted) setState(() => _photoQueuedMark = true);
       if (!mounted) return;
       _showBanner(
-          '照片已加入队列，自动同步 ${job.stores.length} 个门店');
+          '照片已加入队列，自动同步 ${job.stores.length} 个门店'
+          '${CropPage.lastTiming.isEmpty ? '' : '｜裁剪耗时(ms)：${CropPage.lastTiming}'}',
+          sticky: CropPage.lastTiming.isNotEmpty);
       unawaited(_refreshLocalPhoto(code, data.uid?.toString()));
     } on PhotoBlankException catch (e) {
       if (mounted) _showCopyableError('照片是空白的，已停止上传', e.detail);
