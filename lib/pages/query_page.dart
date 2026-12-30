@@ -2015,8 +2015,8 @@ class _QueryPageState extends State<QueryPage> with AutomaticKeepAliveClientMixi
       if (!mounted) return;
       _showBanner(
           '照片已加入队列，自动同步 ${job.stores.length} 个门店'
-          '${CropPage.lastTiming.isEmpty ? '' : '｜裁剪耗时(ms)：${CropPage.lastTiming}'}',
-          sticky: CropPage.lastTiming.isNotEmpty);
+          '${Platform.isIOS && CropPage.lastTiming.isNotEmpty ? '｜裁剪耗时(ms)：${CropPage.lastTiming}' : ''}',
+          sticky: Platform.isIOS && CropPage.lastTiming.isNotEmpty);
       unawaited(_refreshLocalPhoto(code, data.uid?.toString()));
     } on PhotoBlankException catch (e) {
       if (mounted) _showCopyableError('照片是空白的，已停止上传', e.detail);

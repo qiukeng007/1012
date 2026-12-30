@@ -392,6 +392,8 @@ class _CropPageState extends State<CropPage> {
 
   /// 诊断：把「载/裁/缩/码/空/写」耗时写成一条使用记录上传到服务器，方便远程读取真实耗时。
   Future<void> _reportTiming(String timing) async {
+    // 只 iOS 上报（给远程诊断 iOS 卡顿用）；安卓不往使用记录里写诊断行
+    if (!Platform.isIOS) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await ModeService.instance.ensureLoaded();
